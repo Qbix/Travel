@@ -1,7 +1,0 @@
-CREATE TABLE IF NOT EXISTS "{{prefix}}trip" (
-  "publisherId" TEXT NOT NULL,
-  "streamName" TEXT NOT NULL,
-  "directions" TEXT,
-  "coordinates" TEXT,
-  PRIMARY KEY ("publisherId", "streamName")
-);

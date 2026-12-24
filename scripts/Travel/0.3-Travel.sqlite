@@ -1,0 +1,1 @@
+ALTER TABLE {{prefix}}trip RENAME COLUMN route TO directions;

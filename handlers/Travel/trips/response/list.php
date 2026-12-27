@@ -21,6 +21,9 @@ function Travel_trips_response_list($params)
 	// this is subsidiary array to help sort $res array by distance
 	$distances = array();
 
+	$category = Streams_Stream::fetch($userId, $publisherId, $streamName, true);
+	$isEvent = ($category->type === 'Calendars/event');
+
 	// get all trips related to category stream
 	$tripsRelated = Streams::related($userId, $publisherId, $streamName, true, array('type' => $tripType));
 
@@ -47,7 +50,8 @@ function Travel_trips_response_list($params)
 		$res[] = array(
 			"publisherId" => $fromPublisherId,
 			"streamName" => $fromStreamName,
-			"distance" => $closest["distance"]
+			"distance" => $closest["distance"],
+			"notAttending" => $isEvent && !Travel_Trip::isAttending($category, $fromPublisherId)
 		);
 	}
 

@@ -223,11 +223,26 @@
 					// detect whether user participated to TO trip
 					$te.attr("data-tripToExist", tripTo ? "1" : "");
 
+					// someone who isn't attending can only offer a ride
+					state.attending = slots.attending;
+					$te.attr("data-attending", slots.attending ? "1" : "");
+
 					// detect whether user participated to FROM trip
 					$te.attr("data-tripFromExist", tripFrom ? "1" : "");
 
 					Q.Template.render('Travel/trips/select', function (err, html) {
 						$te.html(html).activate();
+
+						// the host decides who may offer rides
+						if (slots.canManage) {
+							$("<button class='Q_button Travel_trips_manage'>")
+								.text(tool.state.text.trips.ManageRides)
+								.appendTo(tool.$('.Travel_trips_buttons'))
+								.on(Q.Pointer.fastclick, function () {
+									tool.manageRides();
+									return false;
+								});
+						}
 
 						// check whether locations complete format
 						tool.checkLocation([state.to, state.from]);
@@ -291,6 +306,106 @@
 				});
 			},
 			/**
+			 * For the host: decide who may offer rides, and remove rides from the event
+			 * @method manageRides
+			 */
+			manageRides: function () {
+				var tool = this;
+				var state = this.state;
+				var event = {
+					publisherId: state.publisherId,
+					streamName: state.streamName
+				};
+
+				Q.Text.get('Travel/content', function (err, content) {
+					var text = content.trips;
+					var $content = $("<div class='Travel_rides_manage Q_dialog_padded'>");
+
+					function _fail (err, response) {
+						var msg = Q.firstErrorMessage(err, response && response.errors);
+						if (msg) {
+							Q.alert(msg);
+						}
+						return msg;
+					}
+
+					function _put (fields, callback) {
+						Q.req('Travel/rides', [], function (err, response) {
+							_fail(err, response);
+							callback();
+						}, {
+							method: 'put',
+							fields: Q.extend({}, event, fields)
+						});
+					}
+
+					function _load () {
+						Q.req('Travel/rides', 'data', function (err, response) {
+							if (_fail(err, response)) return;
+							var data = response.slots.data;
+							$content.empty();
+
+							var $label = $("<label class='Travel_rides_anyone'>").appendTo($content);
+							var $box = $("<input type='checkbox'>")
+								.prop('checked', !!data.anyoneCanOffer)
+								.appendTo($label)
+								.on('change', function () {
+									$box.prop('disabled', true);
+									_put({anyoneCanOffer: $box.prop('checked') ? 1 : 0}, _load);
+								});
+							$("<span>").text(text.AnyoneCanOffer).appendTo($label);
+
+							if (Q.isEmpty(data.rides)) {
+								$("<p class='Travel_rides_none'>").text(text.NoRides).appendTo($content);
+							}
+							Q.each(data.rides, function (i, ride) {
+								var $ride = $("<div class='Travel_rides_ride'>").appendTo($content);
+								var $words = $("<div>").appendTo($ride);
+								$("<b>").text(ride.driverName).appendTo($words);
+								$("<small>").text(ride.type === 'Travel/to'
+									? text.RideToEvent : text.RideFromEvent
+								).appendTo($words);
+								if (ride.notAttending) {
+									$("<span class='Travel_trip_notAttending'>")
+										.text(text.NotAttending).appendTo($words);
+								}
+								$("<button class='Q_button Travel_rides_remove'>")
+									.text(text.RemoveAddress)
+									.appendTo($ride)
+									.on(Q.Pointer.fastclick, function () {
+										var question = text.RemoveRideConfirm.interpolate({
+											name: ride.driverName.encodeHTML()
+										});
+										Q.confirm(question, function (yes) {
+											if (yes) {
+												_put({remove: Q.take(ride, ['publisherId', 'streamName', 'type'])}, _load);
+											}
+										}, {
+											title: text.ManageRides,
+											ok: text.RemoveAddress
+										});
+										return false;
+									});
+							});
+						}, {
+							method: 'get',
+							fields: event
+						});
+					}
+
+					Q.Dialogs.push({
+						title: text.ManageRides,
+						removeOnClose: true,
+						className: 'Travel_rides_dialog',
+						content: $content[0],
+						onActivate: _load,
+						onClose: function () {
+							tool.refresh();
+						}
+					});
+				});
+			},
+			/**
 			 * Open dialog to select 'Need a Ride' or 'Offer a Ride'
 			 * @method selectNeedOffer
 			 * @param {string} tripType
@@ -299,6 +414,11 @@
 			selectNeedOffer: function (tripType, onClose) {
 				var tool = this;
 				var chose = false; // whether they went on to need or offer a ride
+
+				if (tool.state.attending === false) {
+					tool.composer(tripType);
+					return Q.handle(onClose, tool, [true]);
+				}
 
 				// if no trips exist - ask whether need a ride or offer a ride?
 				Q.Dialogs.push({

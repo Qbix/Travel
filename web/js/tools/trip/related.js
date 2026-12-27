@@ -210,10 +210,17 @@
 
 					// add Travel/trip/preview tool for each trip
 					Q.each(slots, function (index, data) {
-						$("<div>").appendTo(state.$tripsListElement).tool("Travel/trip/preview", {
+						var $row = $("<div class='Travel_trip_row'>")
+							.appendTo(state.$tripsListElement);
+						$("<div>").appendTo($row).tool("Travel/trip/preview", {
 								publisherId: data.publisherId,
 								streamName: data.streamName
 						}).activate();
+						if (data.notAttending) {
+							$("<div class='Travel_trip_notAttending'>")
+								.text(Q.getObject("text.trips.NotAttending", state))
+								.appendTo($row);
+						}
 					});
 				}, {
 					method: 'GET',

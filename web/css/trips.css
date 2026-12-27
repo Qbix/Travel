@@ -374,3 +374,44 @@ table.Travel_trips_loc {
 .Travel_trip_chosen b {
 	display: block;
 }
+
+.Travel_trip_notAttending {
+	display: inline-block;
+	margin: 4px 0;
+	padding: 2px 8px;
+	border: 1px solid #c98a00;
+	border-radius: 10px;
+	font-size: 0.8em;
+}
+.Travel_rides_anyone {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 10px 0;
+	text-align: left;
+	cursor: pointer;
+}
+.Travel_rides_anyone input {
+	flex: none;
+	width: 22px;
+	height: 22px;
+}
+.Travel_rides_ride {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 10px 0;
+	border-top: 1px solid rgba(127, 127, 127, 0.4);
+	text-align: left;
+}
+.Travel_rides_ride b,
+.Travel_rides_ride small {
+	display: block;
+}
+.Travel_trips_tool[data-attending=""] .Travel_trips_need {
+	display: none;
+}
+.Travel_rides_manage {
+	padding: 0 16px 16px;
+}

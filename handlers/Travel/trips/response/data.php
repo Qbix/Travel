@@ -111,6 +111,15 @@ function Travel_trips_response_data($params)
 
 
 	return array(
+		// whether this user decides who may offer rides to this event
+		'canManage' => $user && $categoryStream->type === 'Calendars/event'
+			&& $categoryStream->testWriteLevel('edit'),
+
+		// whether this user is attending, when the category is an event.
+		// Someone who isn't may offer a ride but has no use for one.
+		'attending' => $categoryStream->type !== 'Calendars/event'
+			|| Travel_Trip::isAttending($categoryStream, $userId),
+
 		// TO trip stream where user is driver
 		'driverTripTo' => Q::ifset($res, "Travel/to", "driver", ""),
 

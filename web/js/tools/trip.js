@@ -497,6 +497,9 @@
 						Q.Template.render('Travel/trip', fields, function (err, html) {
 							if (err) return;
 							$(tool.element).html(html).activate(function () {
+								if (fields.passenger) {
+									tool.showNotAttending();
+								}
 								if(fields.mapType == "Travel/navigation"){
 									navigation = state.navigation = tool.child('Travel_navigation', 'Travel/navigation');
 									navigation.state.onRefresh.add(function () {
@@ -921,6 +924,30 @@
 			 * @method zoomToCenter
 			 * @param {object} coords Coordinates need to center map. If ommited, current user coordinates use.
 			 */
+			/**
+			 * Tell a passenger when the driver isn't attending the event the ride is for
+			 * @method showNotAttending
+			 */
+			showNotAttending: function () {
+				var tool = this;
+				var state = tool.state;
+				Q.req('Travel/rides', 'data', function (err, response) {
+					if (Q.firstErrorMessage(err, response && response.errors)
+					|| !response.slots.data.notAttending
+					|| tool.$('.Travel_trip_notAttending').length) {
+						return;
+					}
+					$("<div class='Travel_trip_notAttending'>")
+						.text(state.text.trips.NotAttending)
+						.prependTo(tool.$('.Travel_trip_actions'));
+				}, {
+					method: 'get',
+					fields: {
+						tripPublisherId: state.publisherId,
+						tripStreamName: state.streamName
+					}
+				});
+			},
 			zoomToCenter: function (coords) {
 				var tool = this;
 				var state = this.state;

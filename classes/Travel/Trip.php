@@ -400,7 +400,7 @@ class Travel_Trip extends Base_Travel_Trip
 	 * @param {double} [$fields.relate.streamName]
 	 * @return {array} Array with "stream" and "participant" objects
 	 */
-	static function create($asUserId, $fields, $relate = null)
+	static function create($asUserId, $fields, $relate = null, $options = array())
 	{
 		// validate asUserId
 		if (!isset($asUserId)) {
@@ -467,7 +467,7 @@ class Travel_Trip extends Base_Travel_Trip
 		}
 
 		// relate trip stream if relation info exist
-		self::relateTo($stream, $relate);
+		self::relateTo($stream, $relate, $options);
 
 		if (isset($result['routes'])) {
 			$route = reset($result['routes']);
@@ -586,7 +586,7 @@ class Travel_Trip extends Base_Travel_Trip
 	 * @param {Streams_Stream} $tripStream The Travel/trip stream
 	 * @param {Streams_Stream|array} $relate stream or array with category stream info array(publisherId => ..., streamName => ...)
 	 */
-	static function relateTo ($tripStream, $relate) {
+	static function relateTo ($tripStream, $relate, $options = array()) {
 		if (!$tripStream instanceof Streams_Stream) {
 			return false;
 		}
@@ -618,7 +618,46 @@ class Travel_Trip extends Base_Travel_Trip
 			throw new Exception("Travel_Trip::relateTo: weight empty!");
 		}
 
-		$tripStream->relateTo($relate, $type, $tripStream->publisherId, @compact('weight', 'type'));
+		$tripStream->relateTo($relate, $type, $tripStream->publisherId, array_merge(
+			$options, @compact('weight', 'type')
+		));
+	}
+	/**
+	 * Whether someone is attending an event: its publisher, or someone going
+	 * @method isAttending
+	 * @static
+	 * @param {Streams_Stream} $event The event stream
+	 * @param {string} $userId
+	 * @return {boolean}
+	 */
+	static function isAttending($event, $userId)
+	{
+		if ($userId === $event->publisherId) {
+			return true;
+		}
+		$participant = new Streams_Participant();
+		$participant->publisherId = $event->publisherId;
+		$participant->streamName = $event->name;
+		$participant->userId = $userId;
+		return $participant->retrieve() and $participant->getExtra('going') === 'yes';
+	}
+	/**
+	 * Fetch an event, making sure the user may manage the rides to it
+	 * @method managedEvent
+	 * @static
+	 * @param {Users_User} $user
+	 * @param {array} $r Must contain "publisherId" and "streamName" of the event
+	 * @return {Streams_Stream}
+	 * @throws {Users_Exception_NotAuthorized}
+	 */
+	static function managedEvent($user, $r)
+	{
+		Q_Valid::requireFields(array('publisherId', 'streamName'), $r, true);
+		$event = Streams_Stream::fetch($user->id, $r['publisherId'], $r['streamName'], true);
+		if ($event->type !== 'Calendars/event' or !$event->testWriteLevel('edit')) {
+			throw new Users_Exception_NotAuthorized();
+		}
+		return $event;
 	}
 	/**
 	 * Start the trip, as a driver

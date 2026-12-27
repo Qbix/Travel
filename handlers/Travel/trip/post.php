@@ -70,6 +70,17 @@ function Travel_trip_post($params)
 		$title = "Ride from: ".$r["from"]["venue"];
 	}
 
+	// attaching a trip to an event needs permission on the event, which people get
+	// by attending. Check before creating anything, so no orphan trip is left behind.
+	if (!empty($r['relateTo']['publisherId']) and !empty($r['relateTo']['streamName'])) {
+		$category = Streams_Stream::fetch(
+			$user->id, $r['relateTo']['publisherId'], $r['relateTo']['streamName'], true
+		);
+		if (!$category->testWriteLevel('relate')) {
+			throw new Travel_Exception_NotAttending();
+		}
+	}
+
 	$fields = @compact('title', 'attributes', 'recurringInfo');
 	$fields['publisherId'] = $user->id;
 

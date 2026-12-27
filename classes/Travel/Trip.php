@@ -662,7 +662,9 @@ class Travel_Trip extends Base_Travel_Trip
 		$stream->changed();
 		$stream->post($driverId, array(
 			'type' => 'Travel/trip/started',
-			'instructions' => self::messageInstructions($stream) + @compact('timestamp')
+			'instructions' => self::messageInstructions($stream) + @compact('timestamp') + array(
+				'riders' => self::riders($stream)
+			)
 		), true);
 
 		// some passengers may already be within a few minutes of the driver
@@ -709,6 +711,25 @@ class Travel_Trip extends Base_Travel_Trip
 	}
 
 	/**
+	 * The ids of the passengers still on the trip
+	 */
+	private static function riders($stream)
+	{
+		$participants = Streams_Participant::select()->where(array(
+			'publisherId' => $stream->publisherId,
+			'streamName' => $stream->name,
+			'state' => 'participating'
+		))->fetchDbRows();
+		$riders = array();
+		foreach ($participants as $p) {
+			if ($p->userId !== $stream->publisherId) {
+				$riders[] = $p->userId;
+			}
+		}
+		return $riders;
+	}
+
+	/**
 	 * What a driver or passenger is told about on the trip stream. Arriving and
 	 * approaching are sent only to the passenger concerned, on their own stream.
 	 * This is not in the stream type's config, because that would be merged with
@@ -740,7 +761,13 @@ class Travel_Trip extends Base_Travel_Trip
 	private static function messageInstructions($stream)
 	{
 		$url = $stream->url();
-		return array('tripTitle' => $stream->title, 'url' => $url, 'link' => $url);
+		$driver = Users_User::fetch($stream->publisherId, true);
+		return array(
+			'tripTitle' => $stream->title,
+			'url' => $url,
+			'link' => $url,
+			'driverName' => $driver->displayName(array('short' => true))
+		);
 	}
 
 	/**
@@ -790,7 +817,9 @@ class Travel_Trip extends Base_Travel_Trip
 
 		$stream->post($driverId, array(
 			'type' => 'Travel/trip/discontinued',
-			'instructions' => self::messageInstructions($stream)
+			'instructions' => self::messageInstructions($stream) + array(
+				'riders' => self::riders($stream)
+			)
 		), true);
 
 		// if recurring category exist - close one
@@ -891,7 +920,8 @@ class Travel_Trip extends Base_Travel_Trip
 			return false;
 		}
 		
-		if ($peopleMax and count($waypoints) >= $peopleMax) {
+		// peopleMax counts the driver, while the waypoints are passengers only
+		if ($peopleMax and count($waypoints) >= $peopleMax - 1) {
 			throw new Streams_Exception_Full(array('type' => 'trip'));
 		}
 

@@ -326,3 +326,51 @@ table.Travel_trips_loc {
 .Travel_trips_composer .Travel_trips_recurring_tr {
 	display: none;
 }
+
+/* one Group Rides button stands in for need/offer until you have a ride */
+.Travel_trips_tool .Travel_trips_notGoing,
+.Travel_trips_tool[data-going]:not([data-going=""]) .Travel_trips_group {
+	display: none;
+}
+
+.Travel_trip_chosen {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0 10px 10px !important;
+	box-sizing: border-box;
+	padding: 10px;
+	border: 2px solid rgba(127, 127, 127, 0.4);
+	border-radius: 8px;
+	text-align: left;
+	cursor: pointer;
+}
+.Travel_trip_chosen.Q_selected {
+	border-color: #2a9d48;
+	background: rgba(42, 157, 72, 0.15);
+}
+.Travel_trip_chosen_none {
+	border-style: dashed;
+	justify-content: center;
+	text-align: center;
+	opacity: 0.8;
+	cursor: default;
+}
+.Travel_trip_chosen_mark {
+	flex: 0 0 24px;
+	height: 24px;
+	line-height: 24px;
+	border-radius: 50%;
+	border: 2px solid rgba(127, 127, 127, 0.6);
+	text-align: center;
+	font-weight: bold;
+}
+.Travel_trip_chosen.Q_selected .Travel_trip_chosen_mark {
+	border-color: #2a9d48;
+	background: #2a9d48;
+	color: white;
+}
+.Travel_trip_chosen small,
+.Travel_trip_chosen b {
+	display: block;
+}

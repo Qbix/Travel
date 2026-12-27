@@ -1,6 +1,7 @@
 (function (Q, $, window, undefined) {
 	var Streams = Q.Streams;
 	var Travel = Q.Travel;
+	var Places = Q.Places;
 
 	/**
 	 * Travel/trip/related tool.
@@ -52,33 +53,139 @@
 				var text = state.tripType === "Travel/to" ? state.text.trips.WhereToPick : state.text.trips.WhereToDrop;
 				$("<h2>").text(text).appendTo(tool.element);
 
+				// shows the chosen address, or that none is chosen
+				state.$chosenElement = $("<div class='Travel_trip_chosen'>")
+					.appendTo(tool.element)
+					.on(Q.Pointer.fastclick, function () {
+						if (state.chosen) {
+							tool.askToRemove();
+						} else if (state.previous) {
+							tool.askToUse(state.previous);
+						}
+					});
+
 				// create Places/location tool
 				state.$placesLocationElement = $("<div>").appendTo(tool.element);
 
 				// ste Places/location tool
 				tool.setLocation();
+
+				Q.Text.get("Travel/content", function (err, text) {
+					state.text = text;
+					state.chosen = Travel.Trip.passengerPlace(state.tripType);
+					tool.showChosen();
+					if (state.chosen) {
+						state.location = {
+							latitude: state.chosen.latitude,
+							longitude: state.chosen.longitude
+						};
+						tool.refreshTrips();
+					}
+				});
+			},
+			/**
+			 * Show which address is chosen, with a checkmark, or that none is.
+			 * @method showChosen
+			 */
+			showChosen: function () {
+				var tool = this;
+				var state = tool.state;
+				var text = state.text.trips;
+				var isTo = (state.tripType === "Travel/to");
+				var place = state.chosen || state.previous;
+				var $el = state.$chosenElement.empty()
+					.toggleClass("Q_selected", !!state.chosen)
+					.toggleClass("Travel_trip_chosen_none", !place)
+					.attr("aria-pressed", state.chosen ? "true" : "false");
+				var $list = $(tool.element).closest(".Travel_trips_list");
+				if (state.chosen) {
+					$list.attr("data-locationSelected", 1);
+				} else {
+					$list.removeAttr("data-locationSelected");
+				}
+				if (!place) {
+					$el.text(isTo ? text.NoPickup : text.NoDropOff);
+					return;
+				}
+				$("<span class='Travel_trip_chosen_mark'>")
+					.text(state.chosen ? "\u2713" : "").appendTo($el);
+				var $words = $("<span>").appendTo($el);
+				$("<small>").text(state.chosen
+					? (isTo ? text.PickMeUpAt : text.DropMeOffAt)
+					: text.TapToSelect
+				).appendTo($words);
+				$("<b>").text(place.venue).appendTo($words);
+			},
+			/**
+			 * Explain what choosing this address does, then save it
+			 * @method askToUse
+			 * @param {Object} place with latitude, longitude, venue
+			 */
+			askToUse: function (place) {
+				var tool = this;
+				var state = tool.state;
+				var text = state.text.trips;
+				var isTo = (state.tripType === "Travel/to");
+				var question = (isTo ? text.ConfirmPickup : text.ConfirmDropOff)
+					.interpolate({address: place.venue.encodeHTML()});
+				Q.confirm(question, function (yes) {
+					if (!yes) {
+						// undo the highlight in the picker
+						state.$placesLocationElement
+							.find(".Q_selected").removeClass("Q_selected");
+						return;
+					}
+					state.chosen = state.previous = Travel.Trip.passengerPlace(state.tripType, place);
+					state.location = {
+						latitude: place.latitude,
+						longitude: place.longitude
+					};
+					tool.showChosen();
+					tool.refreshTrips();
+				}, {
+					title: isTo ? text.PickupTitle : text.DropOffTitle,
+					ok: text.UseAddress
+				});
+			},
+			/**
+			 * Explain what deselecting the address does, then forget it
+			 * @method askToRemove
+			 */
+			askToRemove: function () {
+				var tool = this;
+				var state = tool.state;
+				var text = state.text.trips;
+				var isTo = (state.tripType === "Travel/to");
+				var question = (isTo ? text.RemovePickup : text.RemoveDropOff)
+					.interpolate({address: state.chosen.venue.encodeHTML()});
+				Q.confirm(question, function (yes) {
+					if (!yes) {
+						return;
+					}
+					state.previous = state.chosen;
+					state.chosen = null;
+					Travel.Trip.passengerPlace(state.tripType, null);
+					state.$placesLocationElement
+						.find(".Q_selected").removeClass("Q_selected");
+					tool.showChosen();
+				}, {
+					title: isTo ? text.PickupTitle : text.DropOffTitle,
+					ok: text.RemoveAddress
+				});
 			},
 			refreshTrips: function () {
 				var tool = this;
 				var state = tool.state;
 
-				// if location didn't defined - try to get it from localstorage
-				if(Q.isEmpty(state.location)){
-					var location = localStorage.getItem(Travel.Trip.passengerLocation);
-
-					try {
-						location = JSON.parse(location);
-					} catch(ex) {
-						console.warn("Travel/trip/related: wrong passenger location format.");
+				if (Q.isEmpty(state.location)) {
+					var place = Travel.Trip.passengerPlace(state.tripType);
+					if (!place) {
 						return;
 					}
-
-					if(Q.isEmpty(location)){
-						console.warn("Travel/trip/related: passenger location required!");
-						return;
-					}
-
-					state.location = location;
+					state.location = {
+						latitude: place.latitude,
+						longitude: place.longitude
+					};
 				}
 
 				// clean box
@@ -124,22 +231,45 @@
 
 				Q.activate(Q.Tool.setUpElement(state.$placesLocationElement[0], 'Places/location', {
 					onChoose: function (geocode, context) {
-						if (!geocode && !context) return;
+						if (!state.text) return;
+						// The card above the picker is what shows the choice,
+						// so the picker itself doesn't stay highlighted.
+						$(this.element).find(".Q_selected").removeClass("Q_selected");
+						// Choosing the current location also reaches the picker
+						// on the hidden tab, which the user didn't choose from.
+						if (!this.element.getClientRects().length) return;
+						if (!geocode && !context) {
+							// tapped the selected address again in the picker
+							if (state.chosen) {
+								tool.askToRemove();
+							}
+							return;
+						}
 
-						var loc = geocode || context;
+						var latlng = (context && context.lat) ? context : null;
+						var latitude = latlng ? latlng.lat() : geocode.latitude;
+						var longitude = latlng ? latlng.lng() : geocode.longitude;
+						if (latitude == null || longitude == null) return;
 
-						state.location.latitude = loc.latitude || geocode.lat();
-						state.location.longitude = loc.longitude || geocode.lng();
-
-						// set selected location to localStorage variable
-						// to use it later in Travel/trip tool.
-						localStorage.setItem(
-							Travel.Trip.passengerLocation,
-							JSON.stringify(state.location),
-							{expires: 2592000000}
-						);
-
-						tool.refreshTrips();
+						function _ask (venue) {
+							tool.askToUse({
+								latitude: latitude,
+								longitude: longitude,
+								venue: venue
+							});
+						}
+						var venue = geocode && (geocode.venue
+							|| Q.getObject("stream.fields.title", geocode));
+						if (venue) {
+							return _ask(venue);
+						}
+						Places.Coordinates.from({
+							latitude: latitude,
+							longitude: longitude
+						}).geocode(function (err, results) {
+							_ask(Q.getObject([0, "formatted_address"], results)
+								|| latitude.toFixed(5) + ", " + longitude.toFixed(5));
+						});
 					}
 				}), function(){
 					Q.handle(state.onLocationActivated, Q.Tool.from(state.$placesLocationElement[0], 'Places/location'));

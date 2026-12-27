@@ -248,15 +248,16 @@
 
 				// pickMeUp button handler
 				$te.on(Q.Pointer.fastclick, "button[name=pickMeUp]", function () {
-					var loc = localStorage.getItem(Travel.Trip.passengerLocation);
+					var loc = null;
+					var tripType = null;
 
-					try {
-						loc = JSON.parse(loc);
-					} catch (ex) {
-						Q.alert("Travel/trip: wrong passenger location format.");
-						return;
-					}
+					Streams.get(state.publisherId, state.streamName, function () {
+						tripType = this.getAttribute('type');
+						loc = Travel.Trip.passengerPlace(tripType);
+						_choose();
+					});
 
+					function _choose () {
 					if (Q.isEmpty(loc)){
 						Q.Places.Dialogs.location(function (coordinates) {
 							if (coordinates) {
@@ -264,17 +265,14 @@
 									loc = Q.take(this, [
 										'latitude', 'longitude', 'distance', 'placeId', 'venue'
 									]);
-									localStorage.setItem(
-										Travel.Trip.passengerLocation,
-										JSON.stringify(loc),
-										{expires: 2592000000}
-									);
+									Travel.Trip.passengerPlace(tripType, loc);
 									_continue();
 								});
 							}
 						});
 					} else {
 						_continue();
+					}
 					}
 					
 					function _continue () {
@@ -774,11 +772,13 @@
 												state.userPickedUp = true;
 												// set bottom menu avatar status
 												var $bm = $("div[name=bottomMenu]", state.navigation.element);
-												var bottomMenuAvatar = Q.Tool.byId('bottom_menu_avatar_' + byUserId).element;
-												$(bottomMenuAvatar).attr('data-state', 'riding');
-												$(bottomMenuAvatar).closest('tr').fadeTo(1000, 0.5);
-												if($bm.attr("data-state") == "closed"){
-													$(bottomMenuAvatar).closest("tr").hide();
+												var bottomMenuAvatar = Q.getObject('element', Q.Tool.byId('bottom_menu_avatar_' + byUserId));
+												if (bottomMenuAvatar) { // the passenger list may not be rendered
+													$(bottomMenuAvatar).attr('data-state', 'riding');
+													$(bottomMenuAvatar).closest('tr').fadeTo(1000, 0.5);
+													if($bm.attr("data-state") == "closed"){
+														$(bottomMenuAvatar).closest("tr").hide();
+													}
 												}
 											}
 										}

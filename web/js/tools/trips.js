@@ -238,6 +238,12 @@
 							 return false;
 						});
 
+						// the one button shown to people who have no ride yet
+						tool.$('.Travel_trips_group').on(Q.Pointer.fastclick, function () {
+							tool.selectNeedOffer();
+							return false;
+						});
+
 						// offer a ride button
 						tool.$('.Travel_trips_offer').on(Q.Pointer.fastclick, function () {
 							tool.composer();
@@ -288,30 +294,37 @@
 			 * Open dialog to select 'Need a Ride' or 'Offer a Ride'
 			 * @method selectNeedOffer
 			 * @param {string} tripType
+			 * @param {Function} [onClose] called after the dialog is closed
 			 */
-			selectNeedOffer: function (tripType) {
+			selectNeedOffer: function (tripType, onClose) {
 				var tool = this;
+				var chose = false; // whether they went on to need or offer a ride
 
 				// if no trips exist - ask whether need a ride or offer a ride?
 				Q.Dialogs.push({
 					title: Q.getObject(['trips', 'GettingThere'], tool.state.text) || 'Getting there?',
 					removeOnClose: true,
 					className: "Travel_trips_needoffer",
+					onClose: function () {
+						Q.handle(onClose, tool, [chose]);
+					},
 					template: {
 						name: "Travel/trips/select"
 					},
 					onActivate: function (dialog) {
-						$(".Travel_trips_going", dialog).remove();
+						$(".Travel_trips_going, .Travel_trips_group", dialog).remove();
 
 						// need a ride button
 						$('.Travel_trips_need', dialog)
 						.on(Q.Pointer.fastclick, function () {
+							chose = true;
 							tool.needRide(tripType);
 						});
 
 						// offer a ride button
 						$('.Travel_trips_offer', dialog)
 						.on(Q.Pointer.fastclick, function () {
+							chose = true;
 							tool.composer(tripType);
 						});
 					}
@@ -1078,6 +1091,7 @@
 
 	Q.Template.set('Travel/trips/select',
 		'<div class="Travel_trips_buttons">' +
+		'	<button class="Q_button Travel_trips_group">{{trips.GroupRides}}</button>' +
 		'	<div class="Travel_trips_notGoing">' +
 		'		<button class="Q_button Travel_trips_need">{{trips.NeedRide}}</button>' +
 		'		<button class="Q_button Travel_trips_offer">{{trips.OfferRide}}</button>' +

@@ -749,8 +749,37 @@
 		});
 	};
 	
+	/**
+	 * The address this person chose to be picked up at (rides TO somewhere)
+	 * or dropped off at (rides FROM somewhere). Kept only in this browser,
+	 * and sent to a driver when they ask to join that driver's ride.
+	 * @method passengerPlace
+	 * @static
+	 * @param {String} tripType "Travel/to" or "Travel/from"
+	 * @param {Object|null} [place] pass an object to save it, or null to forget it
+	 * @return {Object|null}
+	 */
+	Travel.Trip.passengerPlace = function (tripType, place) {
+		var key = Travel.Trip.passengerLocation + ':' + tripType;
+		if (place === undefined) {
+			try {
+				return JSON.parse(localStorage.getItem(key)) || null;
+			} catch (e) {
+				return null;
+			}
+		}
+		if (place) {
+			localStorage.setItem(key, JSON.stringify(place));
+		} else {
+			localStorage.removeItem(key);
+		}
+		return place;
+	};
+
 	Q.Users.onLogout.set(function () {
 		localStorage.removeItem(Q.Travel.Trip.passengerLocation);
+		Travel.Trip.passengerPlace("Travel/to", null);
+		Travel.Trip.passengerPlace("Travel/from", null);
 	}, 'Travel');
 
 	/**
@@ -770,4 +799,62 @@
 			console.log("device unsubscribed");
 		});
 	}
+
+	/**
+	 * Tell people what's happening with their ride while the app is open.
+	 * Emails and push notifications are only sent when it isn't.
+	 */
+	var _rideNotices = {
+		'Calendars/reminders': {
+			// "arriving" already has a notice, in the plugin config
+			'Travel/trip/approaching': 'Approaching'
+		},
+		'Travel/trip': {
+			'Travel/trip/started': 'Started',
+			'Travel/trip/discontinued': 'Discontinued'
+		}
+	};
+	Q.each(_rideNotices, function (streamType, types) {
+		Q.each(types, function (messageType, key) {
+			Q.plugins.Streams.onMessage(streamType, messageType).set(function (message) {
+				// not the driver's own actions, and not old news
+				if (message.byUserId === Q.plugins.Users.loggedInUserId()
+				|| Date.now() - new Date(message.sentTime.replace(' ', 'T')).getTime() > 3600000) {
+					return;
+				}
+				// a page still open on the trip hears it even after they've left
+				var riders = message.getInstruction('riders');
+				if (riders && riders.indexOf(Q.plugins.Users.loggedInUserId()) < 0) {
+					return;
+				}
+			Q.Text.get('Travel/content', function (err, text) {
+					var template = Q.getObject(['messages', key], text);
+					if (!template) {
+						return;
+					}
+					var url = message.getInstruction('url');
+					var name = message.getInstruction('driverName');
+					if (name) {
+						return _show(name);
+					}
+					Q.plugins.Streams.Avatar.get(message.byUserId, function (err, avatar) {
+						_show(!err && avatar && avatar.displayName({short: true}));
+					});
+					function _show(name) {
+						Q.Notices.add({
+							key: ['Travel', message.publisherId, message.streamName, messageType].join(' '),
+							content: template.interpolate({
+								name: String(name || '').encodeHTML(),
+								minutes: parseInt(message.getInstruction('minutes')) || ''
+							}),
+							timeout: 30,
+							handler: function () {
+								url && Q.handle(url);
+							}
+						});
+					}
+				});
+			}, 'Travel.rideNotices');
+		});
+	});
 })(Q, Q.jQuery, window);

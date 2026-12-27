@@ -208,6 +208,9 @@ class Travel_Trip extends Base_Travel_Trip
 			}
 			// are we arriving?
 			if ($userLocation = self::getCoordinates($stream, $p->userId)) {
+				if ($tripState === "started") {
+					self::notifyApproaching($stream, $p, $driverLocation, $userLocation);
+				}
 				// get distance between driver and passenger
 				$distance = Places::distance(
 					$driverLocation['latitude'], $driverLocation['longitude'],
@@ -234,6 +237,8 @@ class Travel_Trip extends Base_Travel_Trip
 						"passengerName" => $closestPassengerName
 					)
 				), true);
+
+				self::notifyPassenger($stream, $closestPassengerId, 'Travel/trip/arriving');
 
 				// mark passenger got this notification to avoid multiple notifications
 				$closestPassenger->setExtra('gotArrivingNote', true);
@@ -453,10 +458,17 @@ class Travel_Trip extends Base_Travel_Trip
 		$fields['coordinates'] = '';
 		$stream = Streams::create($asUserId, $asUserId, "Travel/trip", $fields);
 
+		// route before relating, so a failed lookup doesn't leave a trip behind
+		try {
+			$result = self::route($stream);
+		} catch (Throwable $e) {
+			$stream->close($asUserId);
+			throw $e;
+		}
+
 		// relate trip stream if relation info exist
 		self::relateTo($stream, $relate);
 
-		$result = self::route($stream);
 		if (isset($result['routes'])) {
 			$route = reset($result['routes']);
 			$leg = reset($route['legs']);
@@ -534,7 +546,13 @@ class Travel_Trip extends Base_Travel_Trip
 		$state = 'planning';
 		$timestamp = time();
 		$extra = @compact('state', 'startTime', 'endTime', 'timestamp');
-		$participant = $stream->subscribe(@compact('extra'));
+		// the creator of a stream already counts as subscribed, but has no
+		// subscription yet, so would never be told when someone joins
+		$participant = $stream->subscribe(array(
+			'extra' => $extra,
+			'filter' => self::subscriptionFilter(),
+			'evenIfSubscribed' => true
+		));
 
 		// send notifications to peoples looking this location
 		self::sendNotifications($stream);
@@ -644,7 +662,102 @@ class Travel_Trip extends Base_Travel_Trip
 		$stream->changed();
 		$stream->post($driverId, array(
 			'type' => 'Travel/trip/started',
-			'instructions' => @compact('timestamp')
+			'instructions' => self::messageInstructions($stream) + @compact('timestamp')
+		), true);
+
+		// some passengers may already be within a few minutes of the driver
+		$waiting = Streams_Participant::select()->where(array(
+			'publisherId' => $stream->publisherId,
+			'streamName' => $stream->name,
+			'state' => 'participating'
+		))->fetchDbRows();
+		$driverLocation = self::getCoordinates($stream, $driverId);
+		foreach ($waiting as $p) {
+			if ($p->getExtra('state') === 'waiting'
+			and $userLocation = self::getCoordinates($stream, $p->userId)) {
+				self::notifyApproaching($stream, $p, $driverLocation, $userLocation);
+			}
+		}
+	}
+
+	/**
+	 * Tell a waiting passenger once, when the driver is a few minutes away
+	 * @method notifyApproaching
+	 * @static
+	 */
+	static function notifyApproaching($stream, $participant, $driverLocation, $userLocation)
+	{
+		$config = Q_Config::get('Travel', 'Trip', 'approaching', array());
+		$limit = Q::ifset($config, 'minutes', 0);
+		if (!$limit or !$driverLocation or $participant->getExtra('gotApproachingNote')) {
+			return;
+		}
+		$distance = Places::distance(
+			$driverLocation['latitude'], $driverLocation['longitude'],
+			$userLocation['latitude'], $userLocation['longitude']
+		);
+		$speed = Q::ifset($config, 'metersPerSecond', 7);
+		$minutes = max(1, (int)ceil($distance * Q::ifset($config, 'roadFactor', 1.3) / $speed / 60));
+		// closer than the "arriving" distance, the arriving notice says it better
+		if ($minutes > $limit
+		or $distance < (int)Q_Config::get('Travel', 'Trip', 'distances', 'arriving', 0)) {
+			return;
+		}
+		$participant->setExtra('gotApproachingNote', true);
+		$participant->save();
+		self::notifyPassenger($stream, $participant->userId, 'Travel/trip/approaching', @compact('minutes'));
+	}
+
+	/**
+	 * What a driver or passenger is told about on the trip stream. Arriving and
+	 * approaching are sent only to the passenger concerned, on their own stream.
+	 * This is not in the stream type's config, because that would be merged with
+	 * the defaults for all streams and overflow streams_subscription.filter.
+	 * @method subscriptionFilter
+	 * @static
+	 * @return {array}
+	 */
+	static function subscriptionFilter()
+	{
+		return array(
+			"types" => array(
+				"^Travel/trip/(started|pickup|completed|discontinued|user/state)$",
+				"Streams/relatedTo",
+				"Streams/chat/message"
+			),
+			"messages" => array(
+				"Travel/trip/user/state" => array(
+					"instructions" => array("state" => "^(waiting|canceled)$")
+				)
+			),
+			"notifications" => 0
+		);
+	}
+
+	/**
+	 * What messages about a trip need in order to describe and link to it
+	 */
+	private static function messageInstructions($stream)
+	{
+		$url = $stream->url();
+		return array('tripTitle' => $stream->title, 'url' => $url, 'link' => $url);
+	}
+
+	/**
+	 * Tell one passenger something on their own stream,
+	 * so the others on the trip aren't bothered with it
+	 * @method notifyPassenger
+	 * @static
+	 */
+	static function notifyPassenger($stream, $userId, $type, $instructions = array())
+	{
+		$driver = Users_User::fetch($stream->publisherId, true);
+		Calendars_Event::remindersStream($userId)->post($stream->publisherId, array(
+			'type' => $type,
+			'instructions' => $instructions + self::messageInstructions($stream) + array(
+				'driverId' => $stream->publisherId,
+				'driverName' => $driver->displayName(array('short' => true))
+			)
 		), true);
 	}
 	
@@ -674,6 +787,11 @@ class Travel_Trip extends Base_Travel_Trip
 			'streamName' => $stream->name,
 			'state' => "participating"
 		))->execute();
+
+		$stream->post($driverId, array(
+			'type' => 'Travel/trip/discontinued',
+			'instructions' => self::messageInstructions($stream)
+		), true);
 
 		// if recurring category exist - close one
 		$recurringCategory = Calendars_Recurring::fromStream($stream);
@@ -709,6 +827,11 @@ class Travel_Trip extends Base_Travel_Trip
 			'streamName' => $stream->name,
 			'state' => "participating"
 		))->execute();
+
+		$stream->post($driverId, array(
+			'type' => 'Travel/trip/completed',
+			'instructions' => self::messageInstructions($stream)
+		), true);
 
 		$stream->close($driverId);
 	}
@@ -814,14 +937,7 @@ class Travel_Trip extends Base_Travel_Trip
 			self::setCoordinates($stream, $passengerId, $coordinates);
 		}
 		$stream->changed();
-		$options = array('filter' => array(
-			"types" => array(
-				"^Travel/trip/.*",
-				"Streams/relatedTo",
-				"Streams/chat/message",
-			),
-			"notifications" => 0
-		));
+		$options = array('filter' => self::subscriptionFilter());
 		$stream->subscribe($options); // now the passenger will receive notifications
 		$state = 'waiting';
 		$extra = @compact('state', 'startTime', 'endTime', 'coordinates');
@@ -971,7 +1087,7 @@ class Travel_Trip extends Base_Travel_Trip
 			// send message about passenger picked up
 			$stream->post($userId, array(
 				'type' => 'Travel/trip/pickup',
-				'instructions' => array(
+				'instructions' => self::messageInstructions($stream) + array(
 					'driverId' => $stream->publisherId,
 					'passengerId' => $userId,
 					"passengerName" => $user->displayName(array('short' => true))
@@ -990,7 +1106,7 @@ class Travel_Trip extends Base_Travel_Trip
 
 		Streams_Message::post($userId, $stream->publisherId, $stream->name, array(
 			'type' => 'Travel/trip/user/state',
-			'instructions' => $extra
+			'instructions' => $extra + self::messageInstructions($stream)
 		), true);
 	}
 	/**
@@ -1201,6 +1317,11 @@ class Travel_Trip extends Base_Travel_Trip
 
 		$json = str_replace('"html_instructions" :', '"instructions" :', $json);
 		$result = Q::json_decode($json, true);
+		if (!is_array($result)) {
+			throw new Travel_Exception_Routing(array(
+				'explanation' => 'could not reach the directions service'
+			));
+		}
 		// save the route for the DirectionsRenderer
 		unset($data['key']);
 		$data['waypoints'] = $waypoints;

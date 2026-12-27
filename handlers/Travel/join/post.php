@@ -31,7 +31,12 @@ function Travel_join_post($params)
 		));
 	}
 
-	$userId = Q::ifset($r, 'userId', false) ? $r['userId'] : Users::loggedInUser(true)->id;
+	$loggedUserId = Users::loggedInUser(true)->id;
+	$userId = Q::ifset($r, 'userId', false) ? $r['userId'] : $loggedUserId;
+	// you can only join as yourself, unless you are the driver
+	if ($userId !== $loggedUserId && $loggedUserId !== $publisherId) {
+		throw new Users_Exception_NotAuthorized();
+	}
 	$stream = Streams_Stream::fetch($userId, $publisherId, $streamName, true, array(
 		'withParticipant' => true
 	));

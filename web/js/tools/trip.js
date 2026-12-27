@@ -708,7 +708,7 @@
 								// on user leave trip event
 								Travel.Trip.onUserLeave.set(function(message){
 									// if message for other stream - exit
-									if (state.streamName !== message.name || state.publisherId !== message.publisherId) {
+									if (state.streamName !== message.streamName || state.publisherId !== message.publisherId) {
 										return;
 									}
 									// speak for driver if in full-screen mode
@@ -801,7 +801,7 @@
 								// on passenger arriving event
 								Travel.Trip.onPassengerArriving.set(function (message) {
 									// if message for other stream - exit
-									if (state.streamName !== message.name || state.publisherId !== message.publisherId) {
+									if (state.streamName !== message.streamName || state.publisherId !== message.publisherId) {
 										return;
 									}
 
@@ -849,7 +849,7 @@
 								// on driver arriving event
 								Travel.Trip.onFinishArriving.set(function (message) {
 									// if message for other stream - exit
-									if (state.streamName !== message.name || state.publisherId !== message.publisherId) {
+									if (state.streamName !== message.streamName || state.publisherId !== message.publisherId) {
 										return;
 									}
 

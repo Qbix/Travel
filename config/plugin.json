@@ -49,32 +49,44 @@
 					},
 					"Travel/trip/user/state": {
 						"description": "Trip participant state changed.",
-						"subject": ["Travel/content", ["notifications", "Travel/trip/user/state"]]
+						"skipAuthor": true,
+						"subject": "{{{call \"message.subject\" language avatar}}}"
 					},
 					"Travel/trip/arriving": {
 						"description": "Driver near passenger enough for arriving notification",
-						"subject": ["Travel/content", ["notifications", "Travel/trip/arriving"]]
+						"skipAuthor": true,
+						"subject": "{{{call \"message.subject\" language avatar}}}"
 					},
-					"Travel/trip/pickedup": {
+					"Travel/trip/pickup": {
 						"description": "Driver has picked up a passenger",
-						"subject": ["Travel/content", ["notifications", "Travel/trip/pickedup"]]
+						"skipAuthor": true,
+						"subject": "{{{call \"message.subject\" language avatar}}}"
 					},
 					"Travel/trip/started": {
 						"description": "The trip has started.",
-						"subject": ["Travel/content", ["notifications", "Travel/trip/started"]]
+						"skipAuthor": true,
+						"subject": "{{{call \"message.subject\" language avatar}}}"
 					},
 					"Travel/trip/completed": {
 						"description": "The trip has been completed.",
-						"subject": ["Travel/content", ["notifications", "Travel/trip/completed"]]
+						"skipAuthor": true,
+						"subject": "{{{call \"message.subject\" language avatar}}}"
 					},
 					"Travel/trip/discontinued": {
 						"description": "Driver has discontinued the trip.",
-						"subject": ["Travel/content", ["notifications", "Travel/trip/discontinued"]]
+						"skipAuthor": true,
+						"subject": "{{{call \"message.subject\" language avatar}}}"
 					},
 					"Travel/coordinates/updated": {
 						"description": "Participant has updated their coordinates in the trip.",
 						"subject": ["Travel/content", ["notifications", "Travel/coordinates/updated"]]
 					}
+				}
+			},
+			"Calendars/reminders": {
+				"messages": {
+					"Travel/trip/approaching": {"skipAuthor": true, "subject": "{{{call \"message.subject\" language avatar}}}"},
+					"Travel/trip/arriving": {"skipAuthor": true, "subject": "{{{call \"message.subject\" language avatar}}}"}
 				}
 			},
 		 	"Places/nearby": {
@@ -105,6 +117,12 @@
 				"pickup": 10, /* distance between driver and passenger, which automark passenger as pickedup */
 				"mapZoom": 100, /* rezoom the map if driver move more than this value meters */
 				"subscribe": 1000 /* radius to find Places/nearby streams to subscribe passengers */
+			},
+			/* "come out now" notice: estimated from the straight line distance */
+			"approaching": {
+				"minutes": 10, /* tell a passenger when the driver is about this far */
+				"metersPerSecond": 7, /* typical city driving */
+				"roadFactor": 1.3 /* roads are longer than the straight line */
 			}
 		}
 	}

@@ -6,9 +6,9 @@ function Travel_trips_response_data($params)
 	$required = array('publisherId', 'streamName');
 	Q_Valid::requireFields($required, $r, true);
 
-	// user id from REQUEST or logged in user
+	// user id from server-side params or logged in user, never from the client
 	$user = Users::loggedInUser();
-	$userId = Q::ifset($r, 'userId', $user ? $user->id : '');
+	$userId = Q::ifset($params, 'userId', $user ? $user->id : '');
 	list($publisherId, $streamName) = array_values(Q::take($r, array('publisherId', 'streamName')));
 
 	$categoryStream = Streams_Stream::fetch($userId, $publisherId, $streamName, true);

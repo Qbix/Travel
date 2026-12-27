@@ -1,4 +1,23 @@
 {
+	"messages": {
+		"ViewRide": "View the ride",
+		"Started": "{{name}} has started driving.",
+		"StartedSubject": "Your ride has started",
+		"Approaching": "{{name}} is about {{minutes}} minutes away. Time to come out.",
+		"ApproachingSubject": "Come out in about {{minutes}} minutes",
+		"Arriving": "{{name}} is almost there. Please be outside.",
+		"ArrivingSubject": "Your driver is almost there",
+		"PickedUp": "{{passenger}} was picked up.",
+		"PickedUpSubject": "{{passenger}} was picked up",
+		"Completed": "Your ride has arrived.",
+		"CompletedSubject": "Your ride has arrived",
+		"Discontinued": "{{name}} cancelled the ride. You will need another way there.",
+		"DiscontinuedSubject": "Your ride was cancelled",
+		"JoinedRide": "{{name}} joined the ride and needs a pickup.",
+		"JoinedRideSubject": "{{name}} joined the ride",
+		"LeftRide": "{{name}} left the ride.",
+		"LeftRideSubject": "{{name}} left the ride"
+	},
     "trip": {
         "Yes": "Yes",
         "No": "No",

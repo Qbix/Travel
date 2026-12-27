@@ -35,12 +35,24 @@ function Travel_coordinates_post($params)
 	$loggedUserId = Users::loggedInUser(true)->id;
 	$userId = !empty($r['userId']) ? $r['userId'] : $loggedUserId;
 
-	// coordinates can change only self logged user or driver
-	if($userId !== $loggedUserId && $userId !== $publisherId){
+	// users can change their own coordinates, the driver can change anyone's
+	if($userId !== $loggedUserId && $loggedUserId !== $publisherId){
 		throw new Users_Exception_NotAuthorized();
 	}
 
 	$stream = Streams_Stream::fetch($userId, $publisherId, $streamName, true);
+
+	// only the driver and people currently on the trip have coordinates in it
+	if ($userId !== $publisherId) {
+		$participant = new Streams_Participant();
+		$participant->publisherId = $publisherId;
+		$participant->streamName = $streamName;
+		$participant->userId = $userId;
+		if (!$participant->retrieve()
+		or !in_array($participant->getExtra('state'), array('waiting', 'riding'))) {
+			throw new Users_Exception_NotAuthorized();
+		}
+	}
 	$coordinates = $r['coordinates'];
 	Travel_Trip::setCoordinates($stream, $userId, $coordinates);
 	$stream->changed();

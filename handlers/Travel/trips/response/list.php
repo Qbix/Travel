@@ -6,8 +6,9 @@ function Travel_trips_response_list($params)
 	$required = array('publisherId', 'streamName', 'tripType', 'location');
 	Q_Valid::requireFields($required, $r, true);
 
-	// user id from REQUEST or logged in user
-	$userId = Q::ifset($r, 'userId', Users::loggedInUser()->id);
+	// user id from server-side params or logged in user, never from the client
+	$user = Users::loggedInUser();
+	$userId = Q::ifset($params, 'userId', $user ? $user->id : '');
 	list($publisherId, $streamName, $tripType, $location) = array_values(Q::take($r, array('publisherId', 'streamName', 'tripType', 'location')));
 	$point = array(
 		'x' => $location["latitude"],

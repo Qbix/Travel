@@ -85,7 +85,7 @@
 
 		// user state changed
 		stream.onMessage('Travel/trip/user/state').set(function (message) {
-			Q.handle(Travel.Trip.onUserState, Travel.Trip, [message]);
+			Q.handle(Travel.Trip.onUserState, this, [message]);
 		}, 'Travel/trip');
 
 		// user join trip

@@ -44,6 +44,7 @@
         }
     },
     "trips": {
+        "GettingThere": "Miten pääset perille?",
         "WhatToOffer": "Mitä haluat tarjota?",
         "PassengertripCanceled": "Kieltäydy matkaan",
         "Subscribe": "merkitä",

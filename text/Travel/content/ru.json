@@ -72,6 +72,7 @@
         }
     },
     "trips": {
+        "GettingThere": "Как вы доберётесь?",
         "WhatToOffer": "Что вы хотите предложить?",
         "PassengertripCanceled": "Отказаться от поездки",
         "Subscribe": "Подписывайся",

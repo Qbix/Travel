@@ -44,6 +44,7 @@
         }
     },
     "trips": {
+        "GettingThere": "Oraya nasıl gideceksiniz?",
         "WhatToOffer": "Ne teklif etmek istersin",
         "PassengertripCanceled": "Seyahati Reddet",
         "Subscribe": "Abone ol",

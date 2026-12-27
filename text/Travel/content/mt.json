@@ -44,6 +44,7 @@
         }
     },
     "trips": {
+        "GettingThere": "Kif se tasal hemm?",
         "WhatToOffer": "Xi trid toffri?",
         "PassengertripCanceled": "Irrifjuta Vjaġġ",
         "Subscribe": "Abbona",

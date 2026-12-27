@@ -44,6 +44,7 @@
         }
     },
     "trips": {
+        "GettingThere": "Kuidas kohale saad?",
         "WhatToOffer": "Mida soovite pakkuda?",
         "PassengertripCanceled": "Reisija keeldumine",
         "Subscribe": "Telli",

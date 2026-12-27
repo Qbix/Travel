@@ -44,6 +44,7 @@
         }
     },
     "trips": {
+        "GettingThere": "Jak se tam dostanete?",
         "WhatToOffer": "Co chcete nabídnout?",
         "PassengertripCanceled": "Odmítnout výlet",
         "Subscribe": "předplatit",

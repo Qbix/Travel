@@ -44,6 +44,7 @@
         }
     },
     "trips": {
+        "GettingThere": "چطور می‌آیید؟",
         "WhatToOffer": "چه چیزی را می خواهید پیشنهاد دهید؟",
         "PassengertripCanceled": "رد سفر",
         "Subscribe": "اشتراک در",

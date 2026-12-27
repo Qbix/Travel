@@ -44,6 +44,7 @@
         }
     },
     "trips": {
+        "GettingThere": "Cum ajungeți acolo?",
         "WhatToOffer": "Ce vrei să oferi?",
         "PassengertripCanceled": "Refuza călătoriei",
         "Subscribe": "Abonati-va",

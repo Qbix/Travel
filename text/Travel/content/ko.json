@@ -44,6 +44,7 @@
         }
     },
     "trips": {
+        "GettingThere": "어떻게 오시나요?",
         "WhatToOffer": "무엇을 제공하고 싶습니까?",
         "PassengertripCanceled": "여행 거절",
         "Subscribe": "구독하기",

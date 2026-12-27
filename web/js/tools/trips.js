@@ -294,7 +294,7 @@
 
 				// if no trips exist - ask whether need a ride or offer a ride?
 				Q.Dialogs.push({
-					title: 'Need/Offer ?',
+					title: Q.getObject(['trips', 'GettingThere'], tool.state.text) || 'Getting there?',
 					removeOnClose: true,
 					className: "Travel_trips_needoffer",
 					template: {

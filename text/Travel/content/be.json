@@ -44,6 +44,7 @@
         }
     },
     "trips": {
+        "GettingThere": "Як дабірацца?",
         "WhatToOffer": "Што вы хочаце прапанаваць?",
         "PassengertripCanceled": "адмоўцеся Trip",
         "Subscribe": "падпісвацца",

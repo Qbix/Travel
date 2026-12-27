@@ -44,6 +44,7 @@
         }
     },
     "trips": {
+        "GettingThere": "Kako boste prišli tja?",
         "WhatToOffer": "Kaj želite ponuditi?",
         "PassengertripCanceled": "Zavrni potovanje",
         "Subscribe": "Naročite se",

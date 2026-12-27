@@ -44,6 +44,7 @@
         }
     },
     "trips": {
+        "GettingThere": "როგორ მიხვალთ?",
         "WhatToOffer": "რას გთავაზობთ",
         "PassengertripCanceled": "უარი თქვა მოგზაურობა",
         "Subscribe": "გამოწერა",

@@ -44,6 +44,7 @@
         }
     },
     "trips": {
+        "GettingThere": "Bagaimana Anda ke sana?",
         "WhatToOffer": "Apa yang ingin Anda tawarkan?",
         "PassengertripCanceled": "Menolak Perjalanan",
         "Subscribe": "Berlangganan",

@@ -44,6 +44,7 @@
         }
     },
     "trips": {
+        "GettingThere": "Како ћете доћи?",
         "WhatToOffer": "Шта желите да понудите?",
         "PassengertripCanceled": "Рефусе Трип",
         "Subscribe": "претплатити се",

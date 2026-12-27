@@ -44,6 +44,7 @@
         }
     },
     "trips": {
+        "GettingThere": "آپ وہاں کیسے پہنچیں گے؟",
         "WhatToOffer": "آپ کیا پیش کرنا چاہتے ہیں؟",
         "PassengertripCanceled": "دورہ سے انکار",
         "Subscribe": "سبسکرائب",

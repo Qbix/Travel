@@ -44,6 +44,7 @@
         }
     },
     "trips": {
+        "GettingThere": "Kā nokļūsiet?",
         "WhatToOffer": "Ko jūs vēlaties piedāvāt?",
         "PassengertripCanceled": "Atteikt ceļojumu",
         "Subscribe": "Abonēt",

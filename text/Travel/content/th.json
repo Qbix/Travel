@@ -44,6 +44,7 @@
         }
     },
     "trips": {
+        "GettingThere": "คุณจะเดินทางไปอย่างไร",
         "WhatToOffer": "คุณต้องการเสนออะไร",
         "PassengertripCanceled": "ปฏิเสธการเดินทาง",
         "Subscribe": "สมัครสมาชิก",

@@ -44,6 +44,7 @@
         }
     },
     "trips": {
+        "GettingThere": "Hur tar du dig dit?",
         "WhatToOffer": "Vad vill du erbjuda?",
         "PassengertripCanceled": "Refuse Trip",
         "Subscribe": "Prenumerera",

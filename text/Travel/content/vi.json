@@ -44,6 +44,7 @@
         }
     },
     "trips": {
+        "GettingThere": "Bạn đến đó bằng cách nào?",
         "WhatToOffer": "Bạn muốn cung cấp những gì?",
         "PassengertripCanceled": "Chuyến đi từ chối",
         "Subscribe": "Theo dõi",

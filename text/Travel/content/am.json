@@ -44,6 +44,7 @@
         }
     },
     "trips": {
+        "GettingThere": "እንዴት ይመጣሉ?",
         "WhatToOffer": "ምን ማቅረብ ይፈልጋሉ?",
         "PassengertripCanceled": "ጉዞን እምቢ ማለት",
         "Subscribe": "ሰብስክራይብ ያድርጉ",

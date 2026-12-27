@@ -44,6 +44,7 @@
         }
     },
     "trips": {
+        "GettingThere": "Как ще стигнете?",
         "WhatToOffer": "Какво искате да предложите?",
         "PassengertripCanceled": "Отказ от пътуване",
         "Subscribe": "Абонирай се",

@@ -44,6 +44,7 @@
         }
     },
     "trips": {
+        "GettingThere": "ત્યાં કેવી રીતે પહોંચશો?",
         "WhatToOffer": "તમે શું આપવા માંગો છો?",
         "PassengertripCanceled": "ટ્રિપનો ઇનકાર કરો",
         "Subscribe": "ઉમેદવારી નોંધાવો",

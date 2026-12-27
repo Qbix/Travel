@@ -44,6 +44,7 @@
         }
     },
     "trips": {
+        "GettingThere": "Conas a rachaidh tú ann?",
         "WhatToOffer": "Cad ba mhaith leat a thairiscint?",
         "PassengertripCanceled": "Turas Bruscair",
         "Subscribe": "Liostáil",

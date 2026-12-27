@@ -44,6 +44,7 @@
         }
     },
     "trips": {
+        "GettingThere": "Comment y aller ?",
         "WhatToOffer": "Que voulez-vous offrir?",
         "PassengertripCanceled": "Refuser le voyage",
         "Subscribe": "Souscrire",

@@ -44,6 +44,7 @@
         }
     },
     "trips": {
+        "GettingThere": "Hoe kom jy daar?",
         "WhatToOffer": "Wat wil jy aanbied?",
         "PassengertripCanceled": "Vullis reis",
         "Subscribe": "Betaal",

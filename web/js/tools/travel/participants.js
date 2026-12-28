@@ -117,9 +117,12 @@
 				tool.getStream(function(){
 					var tripStream = this;
 					var allCoordinates = tripStream.getAllCoordinates();
-					var polyline = Places.polyline(tripStream.getRoute());
+					// the stream may have arrived without its directions, e.g. from an invite
+					var route = tripStream.getRoute();
+					var polyline = route && Places.polyline(route);
 					if(!polyline){
 						console.warn("Travel/participants tool: route absent");
+						return;
 					}
 
 					Q.each(allCoordinates, function(userId, coords){

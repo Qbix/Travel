@@ -247,3 +247,8 @@
 	border: 0;
 	box-shadow: none;
 }
+
+/* the map is sized from the space left over, which must never leave it invisible */
+.Travel_trip_tool > .Travel_map_tool {
+	min-height: 240px;
+}

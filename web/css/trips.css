@@ -221,11 +221,16 @@ table.Travel_trips_loc {
 	height: 40px;
 }
 .Travel_trips_composer .Travel_trips_offer input[name=detourMax] {
-	width: 40px;
+	box-sizing: border-box;
+	width: 5em;
+	padding: 0 8px 0 14px;
+	text-align: center;
 	margin-right: 5px;
 }
 .Travel_trips_composer .Travel_trips_offer select[name=detourType]{
 	text-transform: capitalize;
+	padding-left: 12px;
+	padding-right: 28px;
 }
 .Travel_trips_composer .Travel_trips_offer,
 .Travel_trips_composer .Travel_trips_share,
@@ -461,7 +466,28 @@ table.Travel_trips_loc {
 .Travel_trips_tool .Travel_trips_buttons > div {
 	text-align: start !important; /* themes set left, which is wrong in rtl */
 }
-.Travel_trips_tool .Travel_trips_buttons .Travel_trips_notGoing::before {
-	margin-right: 0;
+/* the car takes the place of the icon in the rows above, and the choices start
+   where the text of those rows does, in the same size */
+#page .Travel_trips_tool .Travel_trips_buttons .Travel_trips_notGoing::before {
+	float: left;
+	width: 28px;
+	line-height: 32px;
+	margin: 0;
+	margin-inline-end: 10px;
+}
+[dir=rtl] #page .Travel_trips_tool .Travel_trips_buttons .Travel_trips_notGoing::before {
+	float: right;
+	margin-right: 12px; /* in line with the icons of the rows above */
+}
+#page .Travel_trips_tool .Travel_trips_buttons .Travel_trips_notGoing button {
+	font-size: inherit;
+	padding-inline: 0;
 	margin-inline-end: 24px;
+}
+/* for those who manage the rides, centered on a line of its own */
+#page .Travel_trips_tool .Travel_trips_buttons button.Travel_trips_manage,
+#page .Calendars_info .Travel_trips_tool .Travel_trips_buttons button.Travel_trips_manage {
+	display: block;
+	clear: both;
+	margin: 8px auto 0;
 }

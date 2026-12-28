@@ -253,26 +253,23 @@
 
 					Streams.get(state.publisherId, state.streamName, function () {
 						tripType = this.getAttribute('type');
-						loc = Travel.Trip.passengerPlace(tripType);
 						_choose();
 					});
 
+					// always ask where: it may not be where they were last time
 					function _choose () {
-					if (Q.isEmpty(loc)){
 						Q.Places.Dialogs.location(function (coordinates) {
-							if (coordinates) {
-								coordinates.geocode(function () {
-									loc = Q.take(this, [
-										'latitude', 'longitude', 'distance', 'placeId', 'venue'
-									]);
-									Travel.Trip.passengerPlace(tripType, loc);
-									_continue();
-								});
+							if (!coordinates) {
+								return;
 							}
+							coordinates.geocode(function () {
+								loc = Q.take(this, [
+									'latitude', 'longitude', 'distance', 'placeId', 'venue'
+								]);
+								Travel.Trip.passengerPlace(tripType, loc);
+								_continue();
+							});
 						});
-					} else {
-						_continue();
-					}
 					}
 					
 					function _continue () {

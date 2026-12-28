@@ -70,3 +70,8 @@ _define('Travel/trip/pickup', 'PickedUp');
 _define('Travel/trip/completed', 'Completed');
 _define('Travel/trip/discontinued', 'Discontinued');
 _define('Travel/trip/user/state', 'JoinedRide');
+_define('Travel/trip/request', 'Request');
+_define('Travel/trip/accepted', 'Accepted');
+_define('Travel/trip/declined', 'Declined');
+_define('Travel/trip/withdrawn', 'Withdrawn');
+_define('Travel/trip/removed', 'Removed');

@@ -111,6 +111,54 @@
 .Travel_trip_tool[data-tripState]:not([data-participantState="observing"]) button[name=tripCancel] {
 	display: inline-block;
 }
+.Travel_trip_tool[data-request="requested"] button[name=pickMeUp],
+.Travel_trip_tool[data-request="removed"] button[name=pickMeUp],
+.Travel_trip_tool[data-request="closed"] button[name=pickMeUp] {
+	display: none !important;
+}
+.Travel_trip_requests_tool {
+	padding: 0 10px;
+	text-align: center;
+}
+.Travel_trip_requests_tool h3 {
+	margin: 12px 0 4px;
+	font-size: 1em;
+}
+.Travel_requests_status {
+	margin: 8px 0;
+}
+.Travel_requests_auto {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	margin: 8px 0;
+	text-align: start;
+	cursor: pointer;
+}
+.Travel_requests_auto input {
+	flex: none;
+	width: 20px;
+	height: 20px;
+}
+.Travel_requests_auto small,
+.Travel_requests_who small {
+	display: block;
+	opacity: 0.75;
+}
+.Travel_requests_row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 6px;
+	padding: 6px 0;
+	border-bottom: 1px solid rgba(128, 128, 128, 0.3);
+}
+.Travel_requests_who {
+	flex: 1 1 180px;
+	text-align: start;
+	min-width: 0;
+}
 .Travel_trip_tool .Travel_trip_going,
 .Travel_trip_tool .Travel_trip_info {
 	position: relative;

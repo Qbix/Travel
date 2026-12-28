@@ -4,7 +4,9 @@
  */
 
 /**
- * Used to join the trip as a passenger
+ * Used to ask for a seat on a trip. Sets a "status" slot, which is "waiting" if the
+ * user has a seat, or "requested" if the driver has to approve it first.
+ * The driver can post the userId of someone who asked, to accept them.
  * @class HTTP Travel join
  * @method post
  * @param $_REQUEST
@@ -37,16 +39,15 @@ function Travel_join_post($params)
 	if ($userId !== $loggedUserId && $loggedUserId !== $publisherId) {
 		throw new Users_Exception_NotAuthorized();
 	}
-	$stream = Streams_Stream::fetch($userId, $publisherId, $streamName, true, array(
-		'withParticipant' => true
-	));
-	$coordinates = $r['coordinates'];
-	if (!is_array($coordinates)) {
-		throw new Q_Exception_WrongValue(array(
-			'field' => 'coordinates',
-			'range' => 'coordinates[latitude] and coordinates[longitude]'
-		));
+	$stream = Streams_Stream::fetch($loggedUserId, $publisherId, $streamName, true);
+	if (!$stream->testReadLevel('content')) {
+		throw new Users_Exception_NotAuthorized();
 	}
-	Travel_Trip::join($stream, $userId, $coordinates);
-	Q_Response::setSlot('stream', $stream);
+	$status = ($userId === $loggedUserId)
+		? Travel_Request::ask($stream, $userId, $r['coordinates'])
+		: Travel_Request::accept($stream, $userId);
+	Q_Response::setSlot('stream', Streams_Stream::fetch(
+		$loggedUserId, $publisherId, $streamName, true, array('refetch' => true)
+	));
+	Q_Response::setSlot('status', $status);
 }

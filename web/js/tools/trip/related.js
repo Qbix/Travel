@@ -219,6 +219,27 @@
 						if (data.vehicle) {
 							Travel.vehicleElement(data.vehicle).appendTo($row);
 						}
+						var text = Q.getObject("text.trips", state) || {};
+						var badges = [];
+						if (data.status === 'waiting' || data.status === 'riding' || data.status === 'driver') {
+							badges.push(text.YourRide);
+						} else if (data.status === 'requested') {
+							badges.push(text.Requested);
+						} else if (data.status === 'removed') {
+							badges.push(text.YouWereRemoved);
+						} else if (data.full) {
+							badges.push(text.Full);
+						} else {
+							badges.push(data.autoAccept ? text.AutoAccepts : text.NeedsApproval);
+							if (data.fits === false) {
+								badges.push(text.ProbablyTooFar);
+							} else if (data.minutes !== null && data.minutes !== undefined) {
+								badges.push(text.AddsMinutes.interpolate({minutes: data.minutes}));
+							}
+						}
+						$("<div class='Travel_trip_badges'>")
+							.text(badges.join(' · '))
+							.appendTo($row);
 						if (data.notAttending) {
 							$("<div class='Travel_trip_notAttending'>")
 								.text(Q.getObject("text.trips.NotAttending", state))

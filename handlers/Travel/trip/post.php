@@ -40,6 +40,7 @@ function Travel_trip_post($params)
 		));
 	}
 	$recurringInfo = Q::ifset($r, 'recurring', null);
+	$autoAccept = filter_var(Q::ifset($r, 'autoAccept', false), FILTER_VALIDATE_BOOLEAN);
 	$attributes = Q::take($r, array('from', 'to', 'type', 'labels'));
 	$attributes["venue"] = $r["to"]["venue"];
 	if (isset($r['peopleMax'])) {
@@ -51,6 +52,7 @@ function Travel_trip_post($params)
 	if (isset($r['detourType'])) {
 		$attributes['detourType'] = $r['detourType'];
 	}
+	$attributes['autoAccept'] = $autoAccept;
 	if (!empty($r['vehicle']) and $vehicle = Travel_Trip::vehicle($r['vehicle'])) {
 		$attributes['vehicle'] = $vehicle;
 	}
@@ -88,6 +90,17 @@ function Travel_trip_post($params)
 			}
 			$options['skipAccess'] = true;
 		}
+	}
+
+	// someone who has a seat to or from the event has to give it up before driving there
+	if (!empty($r['relateTo']['publisherId']) and !empty($r['relateTo']['streamName'])) {
+		$types = array($r['type']);
+		if (filter_var(Q::ifset($r, 'offerFromToo', false), FILTER_VALIDATE_BOOLEAN)) {
+			$types[] = 'Travel/from';
+		}
+		Travel_Request::checkNotRiding(
+			$r['relateTo']['publisherId'], $r['relateTo']['streamName'], $types, $user->id
+		);
 	}
 
 	$fields = @compact('title', 'attributes', 'recurringInfo');
@@ -128,9 +141,12 @@ function Travel_trip_post($params)
 			$user->id, $fields, Q::ifset($r, 'relateTo', array()), $options
 		);
 		Travel_Trip::savePlate($tripFrom['stream'], Q::ifset($r, 'plate', null));
+		Travel_Request::withdraw($tripFrom['stream'], $user->id);
 	}
 
 	Travel_Trip::savePlate($tripTo['stream'], Q::ifset($r, 'plate', null));
+	// whoever is driving no longer needs a ride
+	Travel_Request::withdraw($tripTo['stream'], $user->id);
 
 	// set just one of the trips in the response
 	Q_Response::setSlot('stream', $tripTo["stream"]->exportArray());

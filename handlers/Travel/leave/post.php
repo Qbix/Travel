@@ -4,7 +4,8 @@
  */
 
 /**
- * Used to leave the trip as a passenger
+ * Used to leave the trip as a passenger, or to take back a request for a seat.
+ * The driver can use it to take a rider out, or to decline a request.
  * @class HTTP Travel leave
  * @method post
  * @param {array} $_REQUEST
@@ -33,9 +34,23 @@ function Travel_leave_post($params)
 	if ($userId !== $loggedUserId && $loggedUserId !== $publisherId) {
 		throw new Users_Exception_NotAuthorized();
 	}
-	$stream = Streams_Stream::fetch($userId, $publisherId, $streamName, true, array(
-		'withParticipant' => true
+	if ($userId === $publisherId) {
+		// a driver doesn't leave, they discontinue
+		throw new Users_Exception_NotAuthorized();
+	}
+	$stream = Streams_Stream::fetch($loggedUserId, $publisherId, $streamName, true);
+	if ($userId !== $loggedUserId) {
+		Travel_Request::remove($stream, $userId);
+	} else {
+		Travel_Request::locked($stream, function ($stream) use ($userId) {
+			if (in_array($userId, Travel_Request::riders($stream))) {
+				Travel_Trip::leave($stream, $userId);
+			} else {
+				Travel_Request::cancel($stream, $userId);
+			}
+		});
+	}
+	Q_Response::setSlot('stream', Streams_Stream::fetch(
+		$loggedUserId, $publisherId, $streamName, true, array('refetch' => true)
 	));
-	Travel_Trip::leave($stream, $userId);
-	Q_Response::setSlot('stream', $stream);
 }

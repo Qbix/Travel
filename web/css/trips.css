@@ -67,17 +67,6 @@
 .Travel_trips_tool[data-going]:not([data-going=""]) .Travel_trips_notGoing {
 	display: none;
 }
-.Travel_trips_tool[data-tripToExist]:not([data-tripToExist=""]) .Travel_trips_to::before,
-.Travel_trips_tool[data-tripFromExist]:not([data-tripFromExist=""]) .Travel_trips_from::before,
-.Travel_trips_tool[data-userId]:not([data-userId=""]) .Travel_trips_notGoing::before {
-	font-family: 'qplatform-communities' !important;
-	font-weight: normal;
-	font-size: 28px;
-	vertical-align: middle;
-	display: inline-block;
-	content: "\e907";
-	margin-right: 10px;
-}
 .Travel_trips_dialog .Q_dialog_content {
 	padding: 20px;
 	overflow: hidden;
@@ -416,8 +405,6 @@ table.Travel_trips_loc {
 }
 
 /**************** Emojis and the little road ************************/
-.Travel_trips_buttons .Travel_trips_to::before { content: "📍 "; }
-.Travel_trips_buttons .Travel_trips_from::before { content: "🏠 "; }
 .Travel_trips_buttons .Travel_trips_manage::before { content: "🛠️ "; }
 .Travel_rides_ride b::before { content: "🧑 "; }
 
@@ -466,23 +453,45 @@ table.Travel_trips_loc {
 .Travel_trips_tool .Travel_trips_buttons > div {
 	text-align: start !important; /* themes set left, which is wrong in rtl */
 }
-/* the car takes the place of the icon in the rows above, and the choices start
-   where the text of those rows does, in the same size */
+/* two choices side by side, half the line each, with a car before each one.
+   The first icon is where the icons of the rows above are, in the same text size */
+.Travel_trips_tool .Travel_trips_buttons > div {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	align-items: center;
+}
 #page .Travel_trips_tool .Travel_trips_buttons .Travel_trips_notGoing::before {
-	float: left;
-	width: 28px;
-	line-height: 32px;
-	margin: 0;
-	margin-inline-end: 10px;
+	content: none; /* themes put a single car here */
 }
-[dir=rtl] #page .Travel_trips_tool .Travel_trips_buttons .Travel_trips_notGoing::before {
-	float: right;
-	margin-right: 12px; /* in line with the icons of the rows above */
-}
-#page .Travel_trips_tool .Travel_trips_buttons .Travel_trips_notGoing button {
+#page .Travel_trips_tool .Travel_trips_buttons > div > button {
+	justify-self: start;
+	min-width: 0;
+	white-space: normal;
+	text-align: start;
 	font-size: inherit;
 	padding-inline: 0;
-	margin-inline-end: 24px;
+}
+#page .Travel_trips_tool .Travel_trips_buttons > div > button::before {
+	content: "\e907";
+	font-family: 'qplatform-communities';
+	font-weight: normal;
+	font-size: 28px;
+	line-height: 32px;
+	display: inline-block; /* an inline box can't be rotated */
+	vertical-align: middle;
+	text-align: center;
+	width: 28px;
+	position: relative;
+	top: -5px; /* the drawing sits low in its box */
+	margin-inline-end: 10px;
+}
+/* the car is drawn going uphill; turned a little, the second one goes down */
+#page .Travel_trips_tool .Travel_trips_buttons .Travel_trips_offer::before,
+#page .Travel_trips_tool .Travel_trips_buttons .Travel_trips_from::before {
+	transform: rotate(10deg);
+}
+[dir=rtl] #page .Travel_trips_tool .Travel_trips_buttons > div > button:first-child {
+	margin-inline-start: 12px; /* in line with the icons of the rows above */
 }
 /* for those who manage the rides, centered on a line of its own */
 #page .Travel_trips_tool .Travel_trips_buttons button.Travel_trips_manage,
@@ -490,4 +499,23 @@ table.Travel_trips_loc {
 	display: block;
 	clear: both;
 	margin: 8px auto 0;
+}
+
+.Travel_trip_badges {
+	margin: 2px 0 10px;
+	padding: 0 20px;
+	font-size: 0.85em;
+	opacity: 0.8;
+}
+.Travel_trips_autoAccept label {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: center;
+	column-gap: 8px;
+	text-align: start;
+}
+.Travel_trips_autoAccept small {
+	grid-column: 2;
+	font-weight: normal;
+	opacity: 0.75;
 }

@@ -54,7 +54,13 @@ function Travel_coordinates_post($params)
 		}
 	}
 	$coordinates = $r['coordinates'];
-	Travel_Trip::setCoordinates($stream, $userId, $coordinates);
-	$stream->changed();
+	Travel_Request::locked($stream, function ($locked) use (&$stream, $userId, $coordinates) {
+		$stream = $locked;
+		if ($userId !== $stream->publisherId) {
+			Travel_Request::checkMove($stream, $userId, $coordinates);
+		}
+		Travel_Trip::setCoordinates($stream, $userId, $coordinates);
+		$stream->changed();
+	});
 	Q_Response::setSlot('stream', $stream);
 }

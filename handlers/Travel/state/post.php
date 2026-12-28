@@ -36,6 +36,13 @@ function Travel_state_post($params)
 	if ($luid != $userId && $luid != $publisherId) {
 		throw new Users_Exception_NotAuthorized();
 	}
-	Travel_Trip::setState($stream, $userId, $state);
+	// Seats are given out through requests, and freed by leaving. All that
+	// is left to report here is that a rider with a seat got into the car.
+	Travel_Request::locked($stream, function ($stream) use ($userId, $state) {
+		if ($state !== 'riding' or !in_array($userId, Travel_Request::riders($stream))) {
+			throw new Users_Exception_NotAuthorized();
+		}
+		Travel_Trip::setState($stream, $userId, $state);
+	});
 	Q_Response::setSlot('stream', $stream);
 }

@@ -30,6 +30,9 @@ function Travel_complete_post($params)
 		));
 	}
 	$stream = Streams_Stream::fetch($userId, $publisherId, $streamName, true);
-	Travel_Trip::completed($stream);
+	Travel_Request::locked($stream, function ($locked) use (&$stream) {
+		$stream = $locked;
+		Travel_Trip::completed($stream);
+	});
 	Q_Response::setSlot('stream', $stream);
 }

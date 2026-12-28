@@ -18,8 +18,8 @@ function Travel_trips_response_list($params)
 	// resulting array
 	$res = array();
 
-	// this is subsidiary array to help sort $res array by distance
-	$distances = array();
+	// subsidiary arrays to sort $res by
+	$groups = $minutes = $distances = array();
 
 	$category = Streams_Stream::fetch($userId, $publisherId, $streamName, true);
 	$isEvent = ($category->type === 'Calendars/event');
@@ -33,31 +33,55 @@ function Travel_trips_response_list($params)
 
 		$stream = Streams_Stream::fetch($userId, $fromPublisherId, $fromStreamName);
 
+		if (!$stream or $stream->closedTime or $stream->getAttribute('state') === 'ended') {
+			continue;
+		}
+
 		// preload this stream to client
 		$stream->addPreloaded();
 
 		// calculate closest distance
 		$directions = $stream->directions;
-		$directions = Q::json_decode($directions, true);
-		$route = reset($directions['routes']);
-		$polyline = Places::polyline($route);
-		$closest = Places::closest($point, $polyline);
+		$directions = $directions ? Q::json_decode($directions, true) : null;
+		$distance = INF;
+		if (!empty($directions['routes'])) {
+			$route = reset($directions['routes']);
+			$closest = Places::closest($point, Places::polyline($route));
+			$distance = $closest["distance"];
+		}
 
-		// this is subsidiary array to help sort $res array by distance
-		$distances[] = $closest["distance"];
+		$status = Travel_Request::status($stream, $userId);
+		$riders = count(Travel_Request::riders($stream));
+		$peopleMax = (int)$stream->getAttribute('peopleMax', 0);
+		$full = ($peopleMax and $riders >= $peopleMax - 1);
+		$estimate = Travel_Request::estimate($stream, $location);
 
-		// this is res array which will be sorted by distance
+		// their own ride first, then those likely to work, easiest for the driver
+		// first, then those too far, then the full ones
+		$mine = in_array($status, array('driver', 'waiting', 'riding', 'requested'));
+		$group = $mine ? 0 : ($status === 'removed' ? 4 : ($full ? 3 : (
+			($estimate and !$estimate['fits']) ? 2 : 1
+		)));
+		$groups[] = $group;
+		$minutes[] = $estimate ? $estimate['minutes'] : PHP_INT_MAX;
+		$distances[] = $distance;
+
 		$res[] = array(
 			"publisherId" => $fromPublisherId,
 			"streamName" => $fromStreamName,
-			"distance" => $closest["distance"],
+			"distance" => is_finite($distance) ? $distance : null,
+			"status" => $status,
+			"full" => $full,
+			"seats" => $peopleMax ? max(0, $peopleMax - 1 - $riders) : null,
+			"autoAccept" => (bool)$stream->getAttribute('autoAccept'),
+			"minutes" => $estimate ? $estimate['minutes'] : null,
+			"fits" => $estimate ? $estimate['fits'] : null,
 			"vehicle" => $stream->getAttribute('vehicle'),
 			"notAttending" => $isEvent && !Travel_Trip::isAttending($category, $fromPublisherId)
 		);
 	}
 
-	// sort res array by distance
-	array_multisort($distances, $res);
+	array_multisort($groups, $minutes, $distances, $res);
 
 	return $res;
 }

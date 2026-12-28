@@ -28,6 +28,14 @@
 	},
 	"Streams": {
 		"types": {
+			"Travel/requests": {
+				"create": false,
+				"edit": false,
+				"defaults": {
+					"icon": "{{Travel}}/img/icons/Travel/trip",
+					"title": "Ride requests"
+				}
+			},
 			"Travel/plate": {
 				"create": false,
 				"edit": false,
@@ -94,7 +102,13 @@
 			"Calendars/reminders": {
 				"messages": {
 					"Travel/trip/approaching": {"skipAuthor": true, "subject": "{{{call \"message.subject\" language avatar}}}"},
-					"Travel/trip/arriving": {"skipAuthor": true, "subject": "{{{call \"message.subject\" language avatar}}}"}
+					"Travel/trip/arriving": {"skipAuthor": true, "subject": "{{{call \"message.subject\" language avatar}}}"},
+					"Travel/trip/request": {"skipAuthor": true, "subject": "{{{call \"message.subject\" language avatar}}}"},
+					"Travel/trip/accepted": {"skipAuthor": true, "subject": "{{{call \"message.subject\" language avatar}}}"},
+					"Travel/trip/declined": {"skipAuthor": true, "subject": "{{{call \"message.subject\" language avatar}}}"},
+					"Travel/trip/withdrawn": {"skipAuthor": true, "subject": "{{{call \"message.subject\" language avatar}}}"},
+					"Travel/trip/removed": {"skipAuthor": true, "subject": "{{{call \"message.subject\" language avatar}}}"},
+					"Travel/trip/discontinued": {"skipAuthor": true, "subject": "{{{call \"message.subject\" language avatar}}}"}
 				}
 			},
 		 	"Places/nearby": {
@@ -130,7 +144,9 @@
 			"route": {
 				"refreshSeconds": 300, /* recalculate times this often while driving, 0 for never */
 				"minSeconds": 60, /* least time between recalculations when the driver is off the route */
-				"traffic": false /* use current traffic once driving (billed at a higher rate) */
+				"traffic": false, /* use current traffic once driving (billed at a higher rate) */
+				"apis": ["routes", "directions"], /* which Google APIs to try, in order */
+				"retryDisabledSeconds": 3600 /* how long to skip one that isn't enabled */
 			},
 			"approaching": {
 				"minutes": [10, 5], /* tell a passenger when the driver is about this far */

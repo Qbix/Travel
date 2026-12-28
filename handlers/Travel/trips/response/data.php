@@ -40,7 +40,7 @@ function Travel_trips_response_data($params)
 		));
 
 		// skip ended trips
-		if($stream->getAttribute("state") == "ended"){
+		if($stream->closedTime or $stream->getAttribute("state") == "ended"){
 			continue;
 		}
 
@@ -62,24 +62,10 @@ function Travel_trips_response_data($params)
 			continue;
 		}
 
-		// get all trips related to current user
-		$tripsRelatedToUser = Streams::related($userId, $userId, "Streams/participating", true, array(
-			"type" => "Travel/trip",
-			"where" => @compact("fromStreamName")
-		));
-
-		// if user is a passenger
-		if(Q::ifset($tripsRelatedToUser, 0, null)){
-			// if user is a driver and passenger to same direction at same time - this is error!
-			if(Q::ifset($res, $relationType, "driver", null)){
-				//throw new Exception("Multiple role! User can't be a driver and a passenger to same direction at same time.");
-			}
-
-			// if user is a passenger to multiple trips - this is error!
-			if(Q::ifset($res, $relationType, "passenger", null)){
-				throw new Exception("Multiple passenger! User can't be a passenger to multiple trips with same direction and same time.");
-			}
-
+		// someone is a passenger once they have a seat. Opening a ride,
+		// accepting an invitation or asking for a seat isn't enough.
+		if (in_array(Travel_Request::status($stream, $userId), array('waiting', 'riding'))
+		and !Q::ifset($res, $relationType, "passenger", null)) {
 			$res[$relationType]["passenger"] = array(
 				"publisherId" => $fromPublisherId,
 				"streamName" => $fromStreamName,

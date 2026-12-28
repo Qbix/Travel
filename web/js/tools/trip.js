@@ -248,8 +248,12 @@
 
 				// pickMeUp button handler
 				$te.on(Q.Pointer.fastclick, "button[name=pickMeUp]", function () {
+					var $button = $(this);
 					var loc = null;
 					var tripType = null;
+					if ($button.hasClass('Q_working')) {
+						return false;
+					}
 
 					Streams.get(state.publisherId, state.streamName, function () {
 						tripType = this.getAttribute('type');
@@ -273,19 +277,27 @@
 					}
 					
 					function _continue () {
-						loc.distance = tool.map.state.directions.routes[0].legs[0].distance.value;
+						loc.distance = Q.getObject('map.state.directions.routes.0.legs.0.distance.value', tool);
+						$button.addClass('Q_working');
 
 						Travel.Trip.join(
 						state.publisherId, state.streamName, state.currentUserId, loc, 
 						function(err, response){
+							$button.removeClass('Q_working');
 							var msg = Q.firstErrorMessage(err, response && response.errors);
 							if (msg) {
 								return Q.alert(msg);
 							}
-							// place user avatar on map
-							tool.moveAvatar(state.currentUserId, loc);
-							// now a rider, so the license plate may be shown
-							tool.showVehicle(state.tripStream.getAttribute('vehicle'));
+							// if the driver has to approve, they aren't on the map yet
+							if (response.slots.status === 'waiting') {
+								// place user avatar on map
+								tool.moveAvatar(state.currentUserId, loc);
+							}
+							var element = tool.$('.Travel_trip_requests_tool')[0];
+							var requests = element && Q.Tool.from(element, 'Travel/trip/requests');
+							if (requests) {
+								requests.load();
+							}
 						});
 					}
 				});
@@ -313,11 +325,16 @@
 							}
 						}
 
-						// set new coordinates for passenger
-						Travel.Trip.coordinates(state.publisherId, state.streamName, state.currentUserId, newCoords);
-
-						// place user avatar on map
-						tool.moveAvatar(state.currentUserId, newCoords);
+						// set new coordinates for passenger, unless it's too far for the driver
+						Travel.Trip.coordinates(state.publisherId, state.streamName, state.currentUserId, newCoords,
+						function (err, response) {
+							var msg = Q.firstErrorMessage(err, response && response.errors);
+							if (msg) {
+								return Q.alert(msg);
+							}
+							// place user avatar on map
+							tool.moveAvatar(state.currentUserId, newCoords);
+						});
 
 						// hide dialog when location selected
 						Q.Dialogs.pop();
@@ -496,6 +513,13 @@
 						Q.Template.render('Travel/trip', fields, function (err, html) {
 							if (err) return;
 							$(tool.element).html(html).activate(function () {
+								// who is asking to join, or where this user's own request stands
+								$('<div>').insertAfter(tool.$('.Travel_trip_actions'))
+									.tool('Travel/trip/requests', {
+										publisherId: state.publisherId,
+										streamName: state.streamName
+									})
+									.activate();
 								if (fields.passenger) {
 									tool.showNotAttending();
 									tool.showVehicle(state.tripStream.getAttribute('vehicle'));

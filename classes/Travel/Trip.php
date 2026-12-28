@@ -704,6 +704,7 @@ class Travel_Trip extends Base_Travel_Trip
 		}
 		self::setState($stream, $driverId, 'driving');
 		self::setCoordinates($stream, $driverId, $coordinates);
+		Travel_Request::close($stream, 'Travel/trip/declined');
 		$timestamp = time();
 		$stream->setAttribute("from", $coordinates);
 		$stream->setAttribute("state", 'started');
@@ -840,6 +841,21 @@ class Travel_Trip extends Base_Travel_Trip
 	}
 
 	/**
+	 * Tell one person something on their own stream, on behalf of another
+	 * @method notify
+	 * @static
+	 */
+	static function notify($stream, $toUserId, $byUserId, $type, $instructions = array())
+	{
+		Calendars_Event::remindersStream($toUserId)->post($byUserId, array(
+			'type' => $type,
+			'instructions' => $instructions + self::messageInstructions($stream) + array(
+				'driverId' => $stream->publisherId
+			)
+		), true);
+	}
+
+	/**
 	 * Tell one passenger something on their own stream,
 	 * so the others on the trip aren't bothered with it
 	 * @method notifyPassenger
@@ -876,17 +892,19 @@ class Travel_Trip extends Base_Travel_Trip
 		$stream->setAttribute(array("state" => "ended", "reason" => $reason));
 		$stream->changed();
 
-		// set participants extra
-		Streams_Participant::update()->set(array(
-			'extra' => Q::json_encode(array('state' => $reason, 'timestamp' => time()))
-		))->where(array(
-			'streamName' => $stream->name,
-			'state' => "participating"
-		))->execute();
+		// those still waiting for an answer
+		Travel_Request::close($stream, 'Travel/trip/discontinued');
+		// those who had a seat
+		foreach (array_merge(Travel_Request::riders($stream), array($driverId)) as $userId) {
+			$participant = self::participant($stream, $userId);
+			$participant->setExtra(array('state' => 'discontinued', 'timestamp' => time()));
+			$participant->save();
+		}
 
 		$stream->post($driverId, array(
 			'type' => 'Travel/trip/discontinued',
-			'instructions' => self::messageInstructions($stream) + array(
+			// riders are led to the event, to find another ride
+			'instructions' => Travel_Request::eventLink($stream) + self::messageInstructions($stream) + array(
 				'riders' => self::riders($stream)
 			)
 		), true);
@@ -918,13 +936,12 @@ class Travel_Trip extends Base_Travel_Trip
 		$stream->setAttribute(array("state" => "ended", "reason" => "arrived"));
 		$stream->changed();
 
-		// set participants extra
-		Streams_Participant::update()->set(array(
-			'extra' => Q::json_encode(array('state' => 'arrived', 'timestamp' => time()))
-		))->where(array(
-			'streamName' => $stream->name,
-			'state' => "participating"
-		))->execute();
+		foreach (array_merge(Travel_Request::riders($stream), array($driverId)) as $userId) {
+			$participant = self::participant($stream, $userId);
+			$participant->setExtra(array('state' => 'arrived', 'timestamp' => time()));
+			$participant->save();
+		}
+		Travel_Request::close($stream, 'Travel/trip/declined');
 
 		$stream->post($driverId, array(
 			'type' => 'Travel/trip/completed',
@@ -956,71 +973,49 @@ class Travel_Trip extends Base_Travel_Trip
 			throw new Travel_Exception_TripAlreadyStarted();
 		}
 
-		// check if we would exceed max number of people
-		$peopleMax = $stream->getAttribute('peopleMax', 0);
-		$publisherId = $stream->publisherId;
-		$streamName = $stream->name;
-		$state = 'participating';
-		$participants = Streams_Participant::select()
-			->where(@compact('publisherId', 'streamName', 'state'))
-			->fetchDbRows();
-		$already = false;
-		$waypoints = array();
-		foreach ($participants as $p) {
-			$s = $p->getExtra('state');
-			if (!in_array($s, array('waiting', 'riding', 'planning', 'driving'))) {
-				continue;
-			}
-
-			// skip driver
-			if($p->userId === $publisherId){
-				continue;
-			}
-
-			// passenger already joined
-			if ($p->userId === $passengerId) {
-				$already = true;
-				break;
-			}
-
-			$waypoints[] = array("userId" => $p->userId, "location" => self::getCoordinates($stream, $p->userId));
-		}
-		if ($already) {
+		if (in_array($passengerId, Travel_Request::riders($stream))) {
 			return false;
 		}
-		
-		// peopleMax counts the driver, while the waypoints are passengers only
-		if ($peopleMax and count($waypoints) >= $peopleMax - 1) {
-			throw new Streams_Exception_Full(array('type' => 'trip'));
+		if (empty($coordinates)) {
+			throw new Q_Exception_RequiredField(array('field' => 'pickup address'));
 		}
+		// seats and detour, using the real route
+		Travel_Request::checkFits($stream, $passengerId, $coordinates);
 
-		// now check if we would exceed trip's detour max
+		$c = self::getAllCoordinates($stream);
+		$c[$passengerId] = array(
+			'latitude' => floatval($coordinates['latitude']),
+			'longitude' => floatval($coordinates['longitude'])
+		) + $coordinates;
+		$stream->coordinates = Q::json_encode($c);
+		$stream->changed();
+		// now the passenger will receive notifications
+		$stream->subscribe(array(
+			'filter' => self::subscriptionFilter(),
+			'userId' => $passengerId,
+			'skipAccess' => true
+		));
 		$startTime = (int)$stream->getAttribute('startTime');
 		$endTime = (int)$stream->getAttribute('endTime');
-		$detourMax = (float)$stream->getAttribute('detourMax', 0);
-		$detourType = $stream->getAttribute('detourType');
-		if ($detourMax > 0 and $detourType and $coordinates) {
-			self::checkDetour(
-				$stream,
-				array_merge($waypoints, array(array("userId" => $passengerId, "location" => $coordinates))),
-				$detourMax,
-				$detourType
-			);
-		}
-		if ($coordinates) {
-			self::setCoordinates($stream, $passengerId, $coordinates);
-		}
-		$stream->changed();
-		$options = array('filter' => self::subscriptionFilter());
-		$stream->subscribe($options); // now the passenger will receive notifications
 		$state = 'waiting';
-		$extra = @compact('state', 'startTime', 'endTime', 'coordinates');
-		self::setState($stream, $passengerId, $state, $extra);
+		self::setState($stream, $passengerId, $state, @compact('startTime', 'endTime', 'coordinates'));
 
-		self::route($stream);
-		$stream->changed();
+		self::tryRoute($stream);
 
 		return true;
+	}
+
+	/**
+	 * Recalculate the route, keeping the old one if the service can't be reached
+	 */
+	private static function tryRoute($stream)
+	{
+		try {
+			self::route($stream);
+		} catch (Exception $e) {
+			Q::log($e->getMessage(), 'travel');
+		}
+		$stream->changed();
 	}
 	
 	/**
@@ -1130,12 +1125,14 @@ class Travel_Trip extends Base_Travel_Trip
 
 	/**
 	 * Throws if picking up these passengers takes the driver too far
-	 * out of the way, compared to driving there directly
+	 * out of the way, compared to driving there directly, or makes them late
 	 * @method checkDetour
 	 * @static
 	 */
-	private static function checkDetour($stream, $waypoints, $detourMax, $detourType)
+	static function checkDetour($stream, $waypoints)
 	{
+		$detourMax = (float)$stream->getAttribute('detourMax', 0);
+		$detourType = $stream->getAttribute('detourType');
 		$seconds = $stream->getAttribute('directSeconds');
 		$meters = $stream->getAttribute('directMeters');
 		if (!isset($seconds) or !isset($meters)) {
@@ -1149,7 +1146,7 @@ class Travel_Trip extends Base_Travel_Trip
 		$route = self::route($stream, $waypoints, array('dryRun' => true));
 		$totals = $route['routes'][0]['totals'];
 		$extraMeters = $totals['meters'] - $meters;
-		switch ($detourType) {
+		switch ($detourMax > 0 ? $detourType : null) {
 			case "minutes":
 				$over = ($totals['seconds'] - $seconds > $detourMax * 60);
 				break;
@@ -1167,6 +1164,12 @@ class Travel_Trip extends Base_Travel_Trip
 		if ($over) {
 			throw new Travel_Exception_TripDuration();
 		}
+		// if the driver could get there on time alone, they still have to
+		$endTime = (int)$stream->getAttribute('endTime');
+		if ($stream->getAttribute('type') === 'Travel/to' and $endTime
+		and $endTime - $totals['seconds'] < time() and $endTime - $seconds >= time()) {
+			throw new Travel_Exception_TooLate();
+		}
 	}
 
 	/**
@@ -1183,9 +1186,6 @@ class Travel_Trip extends Base_Travel_Trip
 			throw new Users_Exception_NotAuthorized();
 		}
 		$participant = self::participant($stream, $passengerId);
-		$stream = Streams_Stream::fetch($passengerId, $stream->publisherId, $stream->name, true, array(
-			'withParticipant' => true
-		));
 		if ($participant) {
 			$state = $participant->getExtra('state');
 			$transitions = array(
@@ -1197,10 +1197,15 @@ class Travel_Trip extends Base_Travel_Trip
 				self::setState($stream, $passengerId, $newState);
 			}
 		}
-		$stream->leave(); // leave the stream, won't get any more notifications
+		// leave the stream, won't get any more notifications
+		$stream->leave(array('userId' => $passengerId, 'skipAccess' => true));
 
 		// remove passenger coordinates from trip
-		self::setCoordinates($stream, $passengerId, null);
+		$c = self::getAllCoordinates($stream);
+		unset($c[$passengerId]);
+		$stream->coordinates = Q::json_encode($c);
+		$stream->changed();
+		self::tryRoute($stream);
 	}
 
 	/**
@@ -1468,7 +1473,6 @@ class Travel_Trip extends Base_Travel_Trip
 	 */
 	static function route($stream, $waypoints = array(), $options = array())
 	{
-		$key = Q_Config::expect('Places', 'google', 'keys', 'server');
 		$attributes = $stream->getAllAttributes();
 		$driverId = $stream->publisherId;
 		Q_Valid::requireFields(array('from', 'to'), $attributes, true);
@@ -1509,43 +1513,21 @@ class Travel_Trip extends Base_Travel_Trip
 		$waypoints = array_values($waypoints);
 
 		// let the service choose the order of the stops (on by default)
-		$parts = array();
+		$stops = array();
 		foreach ($waypoints as $waypoint) {
-			$parts[] = self::parseGoogleLocation($stream, $waypoint['location']);
+			$stops[] = self::parseGoogleLocation($stream, $waypoint['location']);
 		}
-		if ($parts) {
-			if (Q::ifset($options, 'optimize', true)) {
-				array_unshift($parts, 'optimize:true');
-			}
-			$data['waypoints'] = implode('|', $parts);
-		}
-		// asking for current traffic is billed at a higher rate
-		if ($started and Q_Config::get('Travel', 'Trip', 'route', 'traffic', false)) {
-			$data['departure_time'] = 'now';
-		}
-		$data['key'] = $key;
-		$querystring = http_build_query($data);
-		$url = "https://maps.googleapis.com/maps/api/directions/json?$querystring";
-
-		$json = file_get_contents($url, false, stream_context_create(array(
-			"ssl" => array(
-				"verify_peer" => false,
-				"verify_peer_name" => false,
-			)
-		)));
-
-		$json = str_replace('"html_instructions" :', '"instructions" :', $json);
-		$result = Q::json_decode($json, true);
-		if (!is_array($result)) {
-			throw new Travel_Exception_Routing(array(
-				'explanation' => 'could not reach the directions service'
-			));
-		}
-		// save the route for the DirectionsRenderer
-		unset($data['key']);
-		$data['waypoints'] = $waypoints;
-
+		$result = Travel_Routing::directions(array(
+			'origin' => $data['origin'],
+			'destination' => $data['destination'],
+			'travelMode' => $data['travelMode'],
+			'stops' => $stops,
+			'optimize' => Q::ifset($options, 'optimize', true),
+			// asking for current traffic is billed at a higher rate
+			'traffic' => $started && Q_Config::get('Travel', 'Trip', 'route', 'traffic', false)
+		));
 		// add request data to result so it can be set by client in DirectionsRenderer
+		$data['waypoints'] = $waypoints;
 		$result['request'] = $data;
 
 		$legs = Q::ifset($result, 'routes', 0, 'legs', array());

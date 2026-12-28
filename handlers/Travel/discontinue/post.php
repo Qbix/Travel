@@ -31,6 +31,9 @@ function Travel_discontinue_post($params)
 	}
 	$stream = Streams_Stream::fetch($userId, $publisherId, $streamName, true);
 
-	Travel_Trip::discontinue($stream);
+	Travel_Request::locked($stream, function ($locked) use (&$stream) {
+		$stream = $locked;
+		Travel_Trip::discontinue($stream);
+	});
 	Q_Response::setSlot('stream', $stream);
 }

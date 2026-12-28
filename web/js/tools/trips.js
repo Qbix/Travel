@@ -288,8 +288,11 @@
 					|| parseInt(categoryStream.getAttribute("startTime"))
 					|| (Date.now()/1000 + state.defaultArriveTime);
 
-				// set valid depart time
-				state.departTime = parseInt(state.arriveTime) + state.defaultArriveTime;
+				// set valid depart time: shortly before the event ends, on a quarter hour.
+				// Events without an end time are assumed to last defaultArriveTime.
+				var endTime = parseInt(categoryStream.getAttribute("endTime"))
+					|| parseInt(state.arriveTime) + state.defaultArriveTime;
+				state.departTime = Math.floor((endTime - state.defaultDepartTime) / 900) * 900;
 
 				// default trip type
 				state.tripType = Date.now()/1000 > state.arriveTime
@@ -977,7 +980,7 @@
 							_setDateTimeElements(state.arriveTime - state.defaultDepartTime, $arriveTime, $arriveTimeDay);
 
 							// set leave date/time elements
-							_setDateTimeElements(state.departTime + state.defaultDepartTime, $departTime, $departTimeDay);
+							_setDateTimeElements(state.departTime, $departTime, $departTimeDay);
 						});
 
 						// set Places/location tools to appropriate elements
@@ -1127,18 +1130,8 @@
 								 * @return number Unix timestamp (seconds from 1970)
 								 */
 								var _getTime = function ($timeDayElement, $timeElement) {
-									var isElementInViewport = function($el){
-										var rect = $el[0].getBoundingClientRect();
-
-										return (
-											rect.top >= 0 &&
-											rect.left >= 0 &&
-											rect.bottom <= $(window).height() &&
-											rect.right <= $(window).width()
-										);
-									};
-
-									if (!isElementInViewport($timeDayElement) || !isElementInViewport($timeElement)) {
+									// a hidden field means that direction wasn't offered
+									if (!$timeElement.is(':visible')) {
 										return null;
 									}
 
@@ -1174,6 +1167,7 @@
 									peopleMax: parseInt($peopleMax.val() || 0) + 1, // as only driver created trip - max people + driver
 									detourMax: parseFloat($detourMax.val()) || 0,
 									detourType: $detourType.val(),
+									autoAccept: $('input[name=autoAccept]', $dialog).prop('checked') ? 1 : 0,
 									labels: $labels.val(),
 									vehicle: vehicle(),
 									plate: $dialog.find('input[name=plate]').val(),
@@ -1419,6 +1413,12 @@
 		+ '			<tr>'
 		+ '				<td colspan="2" class="Travel_trips_offer">'
 		+ '↩️ {{trip.maxDetour}}: {{{detourMax}}}'
+		+ '				</td>'
+		+ '			</tr>'
+		+ '			<tr>'
+		+ '				<td colspan="2" class="Travel_trips_offer Travel_trips_autoAccept">'
+		+ '					<label><input type="checkbox" name="autoAccept"> <b>{{trip.autoAccept}}</b>'
+		+ '					<small>{{trip.autoAcceptHelp}}</small></label>'
 		+ '				</td>'
 		+ '			</tr>'
 		+ '			<tr>'

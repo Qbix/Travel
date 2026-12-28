@@ -32,6 +32,9 @@ function Travel_start_post($params)
 	}
 	$asUserId = Users::loggedInUser(true)->id;
 	$stream = Streams_Stream::fetch($asUserId, $publisherId, $streamName, true);
-	Travel_Trip::start($stream, $asUserId, $coordinates);
+	Travel_Request::locked($stream, function ($locked) use (&$stream, $asUserId, $coordinates) {
+		$stream = $locked;
+		Travel_Trip::start($stream, $asUserId, $coordinates);
+	});
 	Q_Response::setSlot('stream', $stream);
 }

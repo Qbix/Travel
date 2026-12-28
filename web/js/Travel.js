@@ -20,6 +20,7 @@
 		"Travel/trip": "{{Travel}}/js/tools/trip.js",
 		"Travel/trip/preview": "{{Travel}}/js/tools/trip/preview.js",
 		"Travel/trip/related": "{{Travel}}/js/tools/trip/related.js",
+		"Travel/trip/requests": "{{Travel}}/js/tools/trip/requests.js",
 		"Travel/participants": "{{Travel}}/js/tools/travel/participants.js",
 		"Travel/map": "{{Travel}}/js/tools/map.js",
 		"Travel/car/preview": "{{Travel}}/js/tools/car/preview.js",
@@ -600,7 +601,7 @@
 			coordinates: coordinates,
 			userId: userId
 		};
-		Q.req('Travel/join', 'stream', function(){
+		Q.req('Travel/join', ['stream', 'status'], function(){
 			// last argumant always should be callback
 			var args = Array.prototype.slice.call(arguments);
 			args.push(callback);

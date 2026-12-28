@@ -490,7 +490,8 @@
 					}
 
 					Q.Dialogs.push({
-						title: '🚗 ' + text.ManageRides,
+						emoji: '🚗',
+						title: text.ManageRides,
 						removeOnClose: true,
 						className: 'Travel_rides_dialog',
 						content: $content[0],
@@ -521,6 +522,7 @@
 
 				// if no trips exist - ask whether need a ride or offer a ride?
 				Q.Dialogs.push({
+					emoji: '🗺️',
 					title: Q.getObject(['trips', 'GettingThere'], tool.state.text) || 'Getting there?',
 					removeOnClose: true,
 					className: "Travel_trips_needoffer",
@@ -561,7 +563,8 @@
 				var suggestTripType = tripType || state.tripType;
 
 				Q.Dialogs.push({
-					title: '🙋 ' + (Q.getObject(['trips', 'NeedRide'], tool.state.text) || 'Need a Ride'),
+					emoji: '🙋',
+					title: (Q.getObject(['trips', 'NeedRide'], tool.state.text) || 'Need a Ride'),
 					removeOnClose: true,
 					className: "Travel_trips_related",
 					template: {
@@ -792,7 +795,8 @@
 				// create composer dialog
 				var offerRide = (state.text.OfferRide || 'Offer a Ride');
 				Q.Dialogs.push({
-					title: '🚘 ' + offerRide,
+					emoji: '🚘',
+					title: offerRide,
 					className: "Travel_trips_composer",
 					template: {
 						name: 'Travel/trips/composer',

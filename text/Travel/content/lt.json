@@ -124,5 +124,12 @@
             "description": "Atstovauja kelionei, kurią žmonės vykdo vieni arba kartu",
             "displayType": "Kelionė"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Automobilio markė",
+		"Model": "Modelis",
+		"Color": "Spalva",
+		"Bus": "Autobusas",
+		"Truck": "Sunkvežimis"
+	}
 }

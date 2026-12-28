@@ -124,5 +124,12 @@
             "description": "İnsanların təkbaşına və ya birlikdə apardıqları səfəri əks etdirir",
             "displayType": "Gəzinti"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Avtomobil markası",
+		"Model": "Model",
+		"Color": "Rəng",
+		"Bus": "Avtobus",
+		"Truck": "Yük maşını"
+	}
 }

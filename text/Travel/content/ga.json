@@ -124,5 +124,12 @@
             "description": "Is ionann é agus turas a ghlacann daoine, ina aonar nó le chéile",
             "displayType": "Turas"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Déanamh an chairr",
+		"Model": "Samhail",
+		"Color": "Dath",
+		"Bus": "Bus",
+		"Truck": "Trucail"
+	}
 }

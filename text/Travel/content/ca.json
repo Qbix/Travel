@@ -124,5 +124,12 @@
             "description": "Representa un viatge que la gent fa, sola o junts",
             "displayType": "Viatge"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Marca del cotxe",
+		"Model": "Model",
+		"Color": "Color",
+		"Bus": "Autobús",
+		"Truck": "Camió"
+	}
 }

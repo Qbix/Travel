@@ -124,5 +124,12 @@
             "description": "İnsanların yalnız veya birlikte yaşadığı bir yolculuğu temsil eder",
             "displayType": "gezi"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Araç markası",
+		"Model": "Model",
+		"Color": "Renk",
+		"Bus": "Otobüs",
+		"Truck": "Kamyon"
+	}
 }

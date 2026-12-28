@@ -143,6 +143,7 @@ class Travel_Trip extends Base_Travel_Trip
 	static function setCoordinates($stream, $userId, $coordinates = null)
 	{
 		$c = self::getAllCoordinates($stream);
+		$previous = is_array($userId) ? null : Q::ifset($c, $userId, null);
 		if (is_array($userId)) {
 			foreach ($userId as $k => $v) {
 				if(empty($coordinates)){
@@ -227,7 +228,8 @@ class Travel_Trip extends Base_Travel_Trip
 		if ($closestPassenger && $tripState === "started") {
 			$closestPassengerId = $closestPassenger->userId;
 			$closestPassengerName = Streams_Stream::fetch($closestPassengerId, $closestPassengerId, "Streams/user/firstName")->content;
-			if (!$closestPassenger->getExtra('gotArrivingNote') && isset($distances['arriving']) && $min_distance < $distances['arriving']) {
+			if (!$closestPassenger->getExtra('gotArrivingNote') && isset($distances['arriving']) && $min_distance < $distances['arriving']
+			&& $stream->getAttribute('type') !== 'Travel/from') {
 				// post a message that we are arriving to pick up a passenger
 				$stream->post($publisherId, array(
 					'type' => 'Travel/trip/arriving',
@@ -285,25 +287,35 @@ class Travel_Trip extends Base_Travel_Trip
 			'y' => $longitude
 		);
 		$closest = Places::closest($point, $polyline);
-		$distance = Places::distance($latitude, $longitude, $closest['x'], $closest['y']);
-		if ($distance > $distances['route']) {
-			if($tripState === "started"){
-				// if route changed, set start point to current driver position
-				$stream->setAttribute("from", json_decode(json_encode($driverLocation), FALSE));
-				$stream->save();
-			}
-
-			self::route($stream);
-
-			/*Q::log(print_r(array(
-				'UserLat' => $latitude,
-				'UserLng' => $longitude,
-				'RouteLat' => $closest['x'],
-				'RouteLng' => $closest['y'],
-				'distance' => $distance,
-				'route' => $distances['route']
-			), true), "travel");*/
+		$offRoute = Places::distance($latitude, $longitude, $closest['x'], $closest['y']) > $distances['route'];
+		$since = time() - (int)$stream->getAttribute('routedAt', 0);
+		if ($userId === $publisherId) {
+			// GPS noise mustn't turn every update into a paid lookup
+			$refresh = (int)Q_Config::get('Travel', 'Trip', 'route', 'refreshSeconds', 0);
+			$minimum = (int)Q_Config::get('Travel', 'Trip', 'route', 'minSeconds', 0);
+			$recalculate = ($offRoute and $since >= $minimum)
+				|| ($tripState === "started" and $refresh and $since >= $refresh);
+		} else {
+			// a passenger only matters when they move their pickup point
+			$recalculate = $offRoute and (!$previous or Places::distance(
+				$latitude, $longitude, $previous['latitude'], $previous['longitude']
+			) > $distances['route']);
 		}
+		if (!$recalculate) {
+			return;
+		}
+		if ($tripState === "started" and $userId === $publisherId) {
+			// if route changed, set start point to current driver position
+			$stream->setAttribute("from", json_decode(json_encode($driverLocation), FALSE));
+		}
+		try {
+			self::route($stream);
+		} catch (Exception $e) {
+			// keep the old estimates, and don't retry on the very next update
+			$stream->setAttribute('routedAt', time());
+			Q::log($e->getMessage(), 'travel');
+		}
+		$stream->save();
 	}
 	
 	/**
@@ -722,29 +734,47 @@ class Travel_Trip extends Base_Travel_Trip
 	}
 
 	/**
-	 * Tell a waiting passenger once, when the driver is a few minutes away
+	 * Tell a waiting passenger when the driver is about 10 and then 5 minutes away
+	 * (see Travel/Trip/approaching/minutes). Each notice is sent once.
 	 * @method notifyApproaching
 	 * @static
 	 */
 	static function notifyApproaching($stream, $participant, $driverLocation, $userLocation)
 	{
 		$config = Q_Config::get('Travel', 'Trip', 'approaching', array());
-		$limit = Q::ifset($config, 'minutes', 0);
-		if (!$limit or !$driverLocation or $participant->getExtra('gotApproachingNote')) {
+		$limits = (array)Q::ifset($config, 'minutes', array());
+		// on the way back, a passenger's point is where they get off
+		if (!$limits or !$driverLocation or $stream->getAttribute('type') === 'Travel/from') {
 			return;
 		}
 		$distance = Places::distance(
 			$driverLocation['latitude'], $driverLocation['longitude'],
 			$userLocation['latitude'], $userLocation['longitude']
 		);
-		$speed = Q::ifset($config, 'metersPerSecond', 7);
-		$minutes = max(1, (int)ceil($distance * Q::ifset($config, 'roadFactor', 1.3) / $speed / 60));
 		// closer than the "arriving" distance, the arriving notice says it better
-		if ($minutes > $limit
-		or $distance < (int)Q_Config::get('Travel', 'Trip', 'distances', 'arriving', 0)) {
+		if ($distance < (int)Q_Config::get('Travel', 'Trip', 'distances', 'arriving', 0)) {
 			return;
 		}
-		$participant->setExtra('gotApproachingNote', true);
+		$pickupTimes = (array)$stream->getAttribute('pickupTimes', array());
+		if (isset($pickupTimes[$participant->userId])) {
+			// from the route, which includes the stops before this one
+			$seconds = $pickupTimes[$participant->userId] - time();
+		} else {
+			$speed = Q::ifset($config, 'metersPerSecond', 7);
+			$seconds = $distance * Q::ifset($config, 'roadFactor', 1.3) / $speed;
+		}
+		$minutes = max(1, (int)ceil($seconds / 60));
+		$sent = (array)$participant->getExtra('approachingSent', array());
+		$due = array();
+		foreach ($limits as $limit) {
+			if ($minutes <= $limit and !in_array($limit, $sent)) {
+				$due[] = $limit;
+			}
+		}
+		if (!$due) {
+			return;
+		}
+		$participant->setExtra('approachingSent', array_merge($sent, $due));
 		$participant->save();
 		self::notifyPassenger($stream, $participant->userId, 'Travel/trip/approaching', @compact('minutes'));
 	}
@@ -969,38 +999,13 @@ class Travel_Trip extends Base_Travel_Trip
 		$endTime = (int)$stream->getAttribute('endTime');
 		$detourMax = (float)$stream->getAttribute('detourMax', 0);
 		$detourType = $stream->getAttribute('detourType');
-		if ($detourMax and $detourType and $startTime and $endTime) {
-			$duration = $endTime - $startTime;
-			$distance = (int)$coordinates["distance"];
-			$waypoints[] = array("userId" => $passengerId, "location" => $coordinates);
-			$newRoute = self::route($stream, $waypoints);
-			$seconds = 0;
-			$meters = 0;
-			if (empty($newRoute['routes'][0]['legs'])) {
-				$message = "Route seems to be empty";
-				throw new Travel_Exception_Routing(@compact('message'));
-			}
-			foreach ($newRoute["routes"][0]["legs"] as $leg){
-				$seconds += (int)$leg["duration"]["value"];
-				$meters += (int)$leg["distance"]["value"];
-			}
-			switch ($detourType) {
-				case "minutes":
-					if ($seconds > $duration + ($detourMax * 60)) {
-						throw new Travel_Exception_TripDuration();
-					}
-					break;
-				case "kilometers":
-					if ($meters > $distance + ($detourMax * 1000)) {
-						throw new Travel_Exception_TripDuration();
-					}
-					break;
-				case "miles":
-					if ($meters > $distance + ($detourMax * 1609.344)) {
-						throw new Travel_Exception_TripDuration();
-					}
-					break;
-			}
+		if ($detourMax > 0 and $detourType and $coordinates) {
+			self::checkDetour(
+				$stream,
+				array_merge($waypoints, array(array("userId" => $passengerId, "location" => $coordinates))),
+				$detourMax,
+				$detourType
+			);
 		}
 		if ($coordinates) {
 			self::setCoordinates($stream, $passengerId, $coordinates);
@@ -1018,6 +1023,93 @@ class Travel_Trip extends Base_Travel_Trip
 		return true;
 	}
 	
+	/**
+	 * The car makes and models to choose from, from Travel/config/vehicles.json
+	 * @method vehicles
+	 * @static
+	 * @return {array} with "types" and "makes" => make => model => type
+	 */
+	static function vehicles()
+	{
+		$file = dirname(__FILE__, 3).DIRECTORY_SEPARATOR.'config'.DIRECTORY_SEPARATOR.'vehicles.json';
+		return Q::json_decode(file_get_contents($file), true);
+	}
+
+	/**
+	 * What to save about the driver's car. The body type is looked up here,
+	 * and anything not in the list is left out.
+	 * @method vehicle
+	 * @static
+	 * @param {array} $fields may have "make", "model" and "color"
+	 * @return {array|null}
+	 */
+	static function vehicle($fields)
+	{
+		$make = Q::ifset($fields, 'make', null);
+		if (!is_string($make)) {
+			return null;
+		}
+		$list = self::vehicles();
+		if (!isset($list['makes'][$make])) {
+			return null;
+		}
+		$model = Q::ifset($fields, 'model', null);
+		if ($make === 'Bus' or $make === 'Truck') {
+			$model = '';
+			$type = strtolower($make);
+		} elseif (is_string($model) and isset($list['makes'][$make][$model])) {
+			$type = $list['makes'][$make][$model];
+		} else {
+			return null;
+		}
+		$color = Q::ifset($fields, 'color', '');
+		if (!is_string($color) or !preg_match('/^#[0-9a-fA-F]{6}$/', $color)) {
+			$color = '';
+		}
+		return @compact('make', 'model', 'color', 'type');
+	}
+
+	/**
+	 * Throws if picking up these passengers takes the driver too far
+	 * out of the way, compared to driving there directly
+	 * @method checkDetour
+	 * @static
+	 */
+	private static function checkDetour($stream, $waypoints, $detourMax, $detourType)
+	{
+		$seconds = $stream->getAttribute('directSeconds');
+		$meters = $stream->getAttribute('directMeters');
+		if (!isset($seconds) or !isset($meters)) {
+			// trips made before these were saved
+			$direct = self::route($stream, array(array(
+				'location' => $stream->getAttribute('from')
+			)), array('dryRun' => true, 'optimize' => false));
+			$seconds = $direct['routes'][0]['totals']['seconds'];
+			$meters = $direct['routes'][0]['totals']['meters'];
+		}
+		$route = self::route($stream, $waypoints, array('dryRun' => true));
+		$totals = $route['routes'][0]['totals'];
+		$extraMeters = $totals['meters'] - $meters;
+		switch ($detourType) {
+			case "minutes":
+				$over = ($totals['seconds'] - $seconds > $detourMax * 60);
+				break;
+			case "kilometers":
+			case "km":
+				$over = ($extraMeters > $detourMax * 1000);
+				break;
+			case "miles":
+			case "mi":
+				$over = ($extraMeters > $detourMax * 1609.344);
+				break;
+			default:
+				$over = false;
+		}
+		if ($over) {
+			throw new Travel_Exception_TripDuration();
+		}
+	}
+
 	/**
 	 * Leave the trip and stop getting notifications about it
 	 * @method leave
@@ -1312,6 +1404,7 @@ class Travel_Trip extends Base_Travel_Trip
 	 * @param {boolean} [$options.optimize=true] pass false here to keep waypoints in the given order
 	 * @param {timestamp} [$options.startTime=null] Time to start trip. Standard Unix time (seconds from 1970). If set, do not set endTime.
 	 * @param {timestamp} [$options.endTime=null] Time to end trip. Standard Unix time (seconds from 1970). If set, do not set startTime.
+	 * @param {boolean} [$options.dryRun=false] Only look up the route, leaving the stream as it was
 	 * @return {array}
 	 */
 	static function route($stream, $waypoints = array(), $options = array())
@@ -1325,54 +1418,52 @@ class Travel_Trip extends Base_Travel_Trip
 		$data['origin'] = self::parseGoogleLocation($stream, $attributes['from']);
 		$data['destination'] = self::parseGoogleLocation($stream, $attributes['to']);
 		$data['travelMode'] = strtoupper($drivingMode);
-		if ($startTime = Q::ifset(
-			$options, 'startTime', $stream->getAttribute('startTime')
-		)) {
-			$params['departure_time'] = $startTime;
-		}
-		if ($endTime = Q::ifset(
-			$options, 'endTime', $stream->getAttribute('endTime')
-		)) {
-			$params['arrival_time'] = $endTime;
-		}
+		$started = ($stream->getAttribute('state') === 'started');
+		$startTime = Q::ifset($options, 'startTime', $stream->getAttribute('startTime'));
+		$endTime = Q::ifset($options, 'endTime', $stream->getAttribute('endTime'));
 
 		$coordinates = self::getAllCoordinates($stream);
 
-		// always driver to first position
-		if($driverCoords = Q::ifset($coordinates, $driverId, false)){
-			unset($coordinates[$driverId]);
-			$coordinates = array_merge(array($driverId => $driverCoords), $coordinates);
+		// once the driver is on the way, the route starts where the car is now
+		if ($started and $driverCoords = Q::ifset($coordinates, $driverId, false)) {
+			$data['origin'] = self::parseGoogleLocation($stream, $driverCoords);
 		}
 
 		// if waypoints empty collect them from trip stream
-		if(empty($waypoints)){
-			foreach($coordinates as $userId => $location) {
-				// get user state from participants extra
-				if ($userState = Streams_Participant::select()->where(array('streamName' => $stream->name, 'userId' => $userId))->fetchDbRow()){
-					$userState = $userState->getExtra('state');
-
-					// skip picked up passengers
-					if($userState === "riding"){
-						continue;
-					}
+		if (empty($waypoints)) {
+			foreach ($coordinates as $userId => $location) {
+				if ($userId === $driverId) {
+					continue;
 				}
-
-				$waypoints[] = array("userId" => $userId, "location" => $location, "stopover" => $userId === $driverId ? false : true);
+				// skip passengers already picked up
+				$participant = Streams_Participant::select()->where(array(
+					'publisherId' => $stream->publisherId,
+					'streamName' => $stream->name,
+					'userId' => $userId
+				))->fetchDbRow();
+				if ($participant and $participant->getExtra('state') === 'riding') {
+					continue;
+				}
+				$waypoints[] = @compact('userId', 'location');
 			}
 		}
+		$waypoints = array_values($waypoints);
 
-		$data['waypoints'] = array();
-
-		// set optimize param (true by default)
-		$data['waypoints'][] = "optimize:".(Q::ifset($options, 'optimize', true) ? "true" : "false").'|';
-
-		foreach ($waypoints as $waypoint){
-			$via = (isset($waypoint['stopover']) and $waypoint['stopover'] === false);
-			$prefix = $via ? 'via:' : '';
-			$data['waypoints'][] = $prefix . self::parseGoogleLocation($stream, $waypoint['location']);
+		// let the service choose the order of the stops (on by default)
+		$parts = array();
+		foreach ($waypoints as $waypoint) {
+			$parts[] = self::parseGoogleLocation($stream, $waypoint['location']);
 		}
-		// convert waypoints to string
-		$data['waypoints'] = implode('|', $data['waypoints']);
+		if ($parts) {
+			if (Q::ifset($options, 'optimize', true)) {
+				array_unshift($parts, 'optimize:true');
+			}
+			$data['waypoints'] = implode('|', $parts);
+		}
+		// asking for current traffic is billed at a higher rate
+		if ($started and Q_Config::get('Travel', 'Trip', 'route', 'traffic', false)) {
+			$data['departure_time'] = 'now';
+		}
 		$data['key'] = $key;
 		$querystring = http_build_query($data);
 		$url = "https://maps.googleapis.com/maps/api/directions/json?$querystring";
@@ -1397,69 +1488,75 @@ class Travel_Trip extends Base_Travel_Trip
 
 		// add request data to result so it can be set by client in DirectionsRenderer
 		$result['request'] = $data;
-		
-		// build up pickups array naming the userIds in the same order
-		// as the waypoints were optimized
-		$pickups = array();
+
 		$legs = Q::ifset($result, 'routes', 0, 'legs', array());
 		if (!$legs) {
 			throw new Travel_Exception_Routing(array(
 				'explanation' => 'no routes found'
 			));
 		}
-		foreach ($legs as $leg) {
-			foreach ($leg['steps'] as $step) {
-				$latitude = floatval(Q::ifset($step, 'end_location', 'lat', null));
-				$longitude = floatval(Q::ifset($step, 'end_location', 'lng', null));
-				foreach ($coordinates as $userId => $c) {
-					if ($c['latitude'] == $latitude
-					and $c['longitude'] == $longitude
-					and $userId != $stream->publisherId
-					and !in_array($userId, $pickups)) {
-						$pickups[] = $userId;
-						// no break because more than one passenger
-						// may be at the same location
-					}
-				}
+		// The service says in which order it visits the stops, and each leg
+		// ends at the next of them. Matching coordinates doesn't work, because
+		// the route ends on the road, not exactly at the address.
+		$order = Q::ifset($result, 'routes', 0, 'waypoint_order', array());
+		if (count($order) !== count($waypoints)) {
+			$order = array_keys($waypoints);
+		}
+		$pickups = array();
+		$offsets = array();
+		$seconds = 0;
+		$meters = 0;
+		foreach ($legs as $i => $leg) {
+			$seconds += intval(Q::ifset($leg, 'duration_in_traffic', 'value',
+				Q::ifset($leg, 'duration', 'value', 0)
+			));
+			$meters += intval(Q::ifset($leg, 'distance', 'value', 0));
+			if (isset($order[$i]) and isset($waypoints[$order[$i]]['userId'])) {
+				$userId = $waypoints[$order[$i]]['userId'];
+				$pickups[] = $userId;
+				$offsets[$userId] = $seconds;
 			}
 		}
 		$result['routes'][0]['pickups'] = $pickups;
-		
-		// update time estimates
-		if ($legs) {
-			$type = $stream->getAttribute('type');
-			$diff = 0;
-			foreach ($legs as $leg) {
-				$diff += intval($leg['duration']['value']);
-			}
+		$result['routes'][0]['totals'] = @compact('seconds', 'meters');
 
-			if($stream->getAttribute('state') === "started"){ // trip already started, nevermind which trip type
-				$stream->setAttribute('endTime', $startTime + $diff);
-			} else {
-				if ($type === 'Travel/to' and $endTime) {
-					if($endTime - $diff > time()) { // trip didn't started and still in the future
-						$stream->setAttribute('startTime', $endTime - $diff);
-					} else { // trip didn't started but time already gone
-						if (!$startTime) {
-							$startTime = time(); // best you can do is leave immediately
-							$stream->setAttribute('startTime', $startTime);
-						}
-						$stream->setAttribute('endTime', $startTime + $diff);
-					}
-				}elseif($type === 'Travel/from' and $startTime) {
-					if($startTime + $diff > time()) { // trip didn't started and still in the future
-						$stream->setAttribute('endTime', $startTime + $diff);
-					} else { // trip didn't started but time already gone
-						if (!$startTime) {
-							$startTime = time(); // best you can do is leave immediately
-							$stream->setAttribute('startTime', $startTime);
-						}
-						$stream->setAttribute('endTime', $startTime + $diff);
-					}
+		if (!empty($options['dryRun'])) {
+			return $result;
+		}
+
+		// update time estimates
+		$type = $stream->getAttribute('type');
+		if ($started) {
+			$begin = time(); // the route starts at the car, right now
+			$stream->setAttribute('endTime', $begin + $seconds);
+		} else {
+			if ($type === 'Travel/to' and $endTime) {
+				if ($endTime - $seconds > time()) { // trip didn't started and still in the future
+					$startTime = $endTime - $seconds;
+				} else { // trip didn't started but time already gone
+					$startTime = $startTime ? $startTime : time(); // best you can do is leave immediately
+					$stream->setAttribute('endTime', $startTime + $seconds);
 				}
+				$stream->setAttribute('startTime', $startTime);
+			} elseif ($type === 'Travel/from' and $startTime) {
+				$stream->setAttribute('endTime', $startTime + $seconds);
+			}
+			$begin = $startTime;
+			// the trip with no detours, which the detour limit is measured from
+			if (!$waypoints) {
+				$stream->setAttribute('directSeconds', $seconds);
+				$stream->setAttribute('directMeters', $meters);
 			}
 		}
-		
+		$pickupTimes = array();
+		if ($begin) {
+			foreach ($offsets as $userId => $offset) {
+				$pickupTimes[$userId] = $begin + $offset;
+			}
+		}
+		$stream->setAttribute('pickupTimes', $pickupTimes);
+		$stream->setAttribute('routedAt', time());
+
 		// return the result
 		$stream->directions = Q::json_encode($result);
 		return $result;

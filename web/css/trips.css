@@ -415,3 +415,50 @@ table.Travel_trips_loc {
 .Travel_rides_manage {
 	padding: 0 16px 16px;
 }
+
+/**************** Emojis and the little road ************************/
+.Travel_trips_buttons .Travel_trips_group::before { content: "🚗 "; }
+.Travel_trips_buttons .Travel_trips_need::before { content: "🙋 "; }
+.Travel_trips_buttons .Travel_trips_offer::before { content: "🚘 "; }
+.Travel_trips_buttons .Travel_trips_to::before { content: "📍 "; }
+.Travel_trips_buttons .Travel_trips_from::before { content: "🏠 "; }
+.Travel_trips_buttons .Travel_trips_manage::before { content: "🛠️ "; }
+.Travel_rides_ride b::before { content: "🧑 "; }
+
+.Travel_scene { display: block; width: 100%; max-width: 420px; height: auto; margin: 4px auto 6px; }
+.Travel_scene text { font-size: 22px; }
+.Travel_scene .Travel_scene_tree { font-size: 17px; }
+.Travel_scene_road { fill: #6b7280; }
+.Travel_scene_lane {
+	stroke: #fff;
+	stroke-width: 1.5;
+	stroke-dasharray: 9 9;
+	animation: Travel_scene_lane 1s linear infinite;
+}
+.Travel_scene_car { animation: Travel_scene_drive 6s ease-in-out infinite; }
+.Travel_scene_person { animation: Travel_scene_hop 6s ease-in-out infinite; }
+@keyframes Travel_scene_lane { to { stroke-dashoffset: -18px; } }
+@keyframes Travel_scene_drive {
+	0% { transform: translateX(-40px); }
+	35%, 50% { transform: translateX(118px); }
+	85% { transform: translateX(244px); opacity: 1; }
+	95%, 100% { transform: translateX(300px); opacity: 0; }
+}
+@keyframes Travel_scene_hop {
+	0%, 30% { transform: translateY(0); opacity: 1; }
+	36% { transform: translateY(-8px); opacity: 1; }
+	42%, 92% { transform: translateY(0); opacity: 0; }
+	100% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.Travel_scene_lane, .Travel_scene_car, .Travel_scene_person { animation: none; }
+	.Travel_scene_car { transform: translateX(70px); }
+}
+
+/**************** The driver's car ************************/
+.Travel_trips_composer .Travel_trips_vehicle { font-weight: normal; }
+.Travel_trips_vehicle select { max-width: 100%; margin: 2px 4px 2px 0; }
+.Travel_trips_vehicle input[type=color] { width: 44px; height: 32px; padding: 0; vertical-align: middle; }
+.Travel_trips_vehiclePicture { width: 56px; height: 56px; vertical-align: middle; margin-right: 6px; transform: rotate(90deg); }
+.Travel_vehicle { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.Travel_vehicle img { width: 40px; height: 40px; transform: rotate(90deg); }

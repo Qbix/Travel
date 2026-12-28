@@ -51,6 +51,9 @@ function Travel_trip_post($params)
 	if (isset($r['detourType'])) {
 		$attributes['detourType'] = $r['detourType'];
 	}
+	if (!empty($r['vehicle']) and $vehicle = Travel_Trip::vehicle($r['vehicle'])) {
+		$attributes['vehicle'] = $vehicle;
+	}
 
 	// arriveTime define only for Travel/to, because departTime will calculate after route
 	if ($r['type'] == "Travel/to") {

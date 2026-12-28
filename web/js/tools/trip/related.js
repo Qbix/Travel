@@ -143,7 +143,7 @@
 					tool.showChosen();
 					tool.refreshTrips();
 				}, {
-					title: isTo ? text.PickupTitle : text.DropOffTitle,
+					title: '📍 ' + (isTo ? text.PickupTitle : text.DropOffTitle),
 					ok: text.UseAddress
 				});
 			},
@@ -169,7 +169,7 @@
 						.find(".Q_selected").removeClass("Q_selected");
 					tool.showChosen();
 				}, {
-					title: isTo ? text.PickupTitle : text.DropOffTitle,
+					title: '📍 ' + (isTo ? text.PickupTitle : text.DropOffTitle),
 					ok: text.RemoveAddress
 				});
 			},
@@ -216,6 +216,9 @@
 								publisherId: data.publisherId,
 								streamName: data.streamName
 						}).activate();
+						if (data.vehicle) {
+							Travel.vehicleElement(data.vehicle).appendTo($row);
+						}
 						if (data.notAttending) {
 							$("<div class='Travel_trip_notAttending'>")
 								.text(Q.getObject("text.trips.NotAttending", state))

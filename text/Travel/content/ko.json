@@ -124,5 +124,12 @@
             "description": "사람들이 혼자 또는 함께 여행을 나타냅니다",
             "displayType": "여행"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "자동차 제조사",
+		"Model": "모델",
+		"Color": "색상",
+		"Bus": "버스",
+		"Truck": "트럭"
+	}
 }

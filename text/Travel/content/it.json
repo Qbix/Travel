@@ -124,5 +124,12 @@
             "description": "Rappresenta un viaggio che le persone fanno, da soli o insieme",
             "displayType": "Viaggio"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Marca dell'auto",
+		"Model": "Modello",
+		"Color": "Colore",
+		"Bus": "Autobus",
+		"Truck": "Camion"
+	}
 }

@@ -124,5 +124,12 @@
             "description": "Edustaa matkaa, jonka ihmiset tekevät yksin tai yhdessä",
             "displayType": "Matka"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Automerkki",
+		"Model": "Malli",
+		"Color": "Väri",
+		"Bus": "Linja-auto",
+		"Truck": "Kuorma-auto"
+	}
 }

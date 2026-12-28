@@ -124,5 +124,12 @@
             "description": "Esindab reisi, mille inimesed ette võtavad, üksi või koos",
             "displayType": "Reis"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Automark",
+		"Model": "Mudel",
+		"Color": "Värv",
+		"Bus": "Buss",
+		"Truck": "Veoauto"
+	}
 }

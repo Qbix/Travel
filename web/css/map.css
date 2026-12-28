@@ -7,6 +7,14 @@
 .Q_tool.Travel_map_tool .Q_tool.Users_avatar_tool .Users_avatar_name {
 	display: block;
 }
+.Q_tool.Travel_map_tool .Q_tool.Users_avatar_tool.Travel_map_car img {
+	width: 56px;
+	height: 56px;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	background: transparent;
+}
 .Q_tool.Travel_map_tool .Q_tool.Users_avatar_tool.Travel_map_car {
 	background: transparent;
 	border: none;

@@ -124,5 +124,12 @@
             "description": "Reprezentuje podróż, którą ludzie wybierają, sami lub razem",
             "displayType": "Wycieczka"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Marka samochodu",
+		"Model": "Model",
+		"Color": "Kolor",
+		"Bus": "Autobus",
+		"Truck": "Ciężarówka"
+	}
 }

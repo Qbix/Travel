@@ -124,5 +124,12 @@
             "description": "Përfaqëson një udhëtim që njerëzit bëjnë, vetëm ose së bashku",
             "displayType": "udhëtim"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Marka e makinës",
+		"Model": "Modeli",
+		"Color": "Ngjyra",
+		"Bus": "Autobus",
+		"Truck": "Kamion"
+	}
 }

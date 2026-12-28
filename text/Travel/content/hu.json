@@ -124,5 +124,12 @@
             "description": "Olyan utat képvisel, amelyet az emberek egyedül vagy együtt vesznek el",
             "displayType": "Utazás"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Autó márkája",
+		"Model": "Modell",
+		"Color": "Szín",
+		"Bus": "Busz",
+		"Truck": "Teherautó"
+	}
 }

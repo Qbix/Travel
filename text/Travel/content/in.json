@@ -124,5 +124,12 @@
             "description": "Merupakan perjalanan yang dilakukan orang, sendirian atau bersama",
             "displayType": "Perjalanan"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Merek mobil",
+		"Model": "Model",
+		"Color": "Warna",
+		"Bus": "Bus",
+		"Truck": "Truk"
+	}
 }

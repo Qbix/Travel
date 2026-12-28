@@ -124,5 +124,12 @@
             "description": "Pārstāv ceļojumu, ko cilvēki veic atsevišķi vai kopā",
             "displayType": "Brauciens"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Automašīnas marka",
+		"Model": "Modelis",
+		"Color": "Krāsa",
+		"Bus": "Autobuss",
+		"Truck": "Kravas auto"
+	}
 }

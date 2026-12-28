@@ -124,5 +124,12 @@
             "description": "Vertegenwoordigt een reis die mensen maken, alleen of samen",
             "displayType": "Reis"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Automerk",
+		"Model": "Model",
+		"Color": "Kleur",
+		"Bus": "Bus",
+		"Truck": "Vrachtwagen"
+	}
 }

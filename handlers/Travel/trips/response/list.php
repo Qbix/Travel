@@ -51,6 +51,7 @@ function Travel_trips_response_list($params)
 			"publisherId" => $fromPublisherId,
 			"streamName" => $fromStreamName,
 			"distance" => $closest["distance"],
+			"vehicle" => $stream->getAttribute('vehicle'),
 			"notAttending" => $isEvent && !Travel_Trip::isAttending($category, $fromPublisherId)
 		);
 	}

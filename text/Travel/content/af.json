@@ -124,5 +124,12 @@
             "description": "Verteenwoordig &#39;n reis wat mense alleen of saam onderneem",
             "displayType": "Trip"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Motorfabrikaat",
+		"Model": "Model",
+		"Color": "Kleur",
+		"Bus": "Bus",
+		"Truck": "Vragmotor"
+	}
 }

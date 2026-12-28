@@ -124,5 +124,12 @@
             "description": "人々が単独でまたは一緒に取る旅行を表します",
             "displayType": "トリップ"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "車のメーカー",
+		"Model": "車種",
+		"Color": "色",
+		"Bus": "バス",
+		"Truck": "トラック"
+	}
 }

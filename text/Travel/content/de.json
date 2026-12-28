@@ -124,5 +124,12 @@
             "description": "Stellt eine Reise dar, die Menschen alleine oder zusammen unternehmen",
             "displayType": "Ausflug"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Automarke",
+		"Model": "Modell",
+		"Color": "Farbe",
+		"Bus": "Bus",
+		"Truck": "Lkw"
+	}
 }

@@ -124,5 +124,12 @@
             "description": "Yn cynrychioli taith y mae pobl yn ei chymryd, ar eu pennau eu hunain neu gyda&#39;i gilydd",
             "displayType": "Trip"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Gwneuthuriad y car",
+		"Model": "Model",
+		"Color": "Lliw",
+		"Bus": "Bws",
+		"Truck": "Lori"
+	}
 }

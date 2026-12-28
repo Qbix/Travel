@@ -433,7 +433,7 @@
 							var scaledSize = 60;
 							// Adding driver's marker to the map
 							if (state.driver == 'car') {
-								state.driver = Q.url("{{Travel}}/img/icon_car.png");
+								state.driver = Q.url("{{Travel}}/img/car_top.svg");
 								scaledSize = 40;
 							} else if (state.driver == 'standard') {
 								state.driver = Q.url("{{Travel}}/img/icon_standard.png");
@@ -1365,7 +1365,7 @@
 							}
 							// backup icon to rollback
 							state.rollBackIcon = state.driver.icon.url;
-							state.driver.icon.url = Q.url("{{Travel}}/img/icon_car.png");
+							state.driver.icon.url = Q.url("{{Travel}}/img/car_top.svg");
 						}
 						break;
 					}

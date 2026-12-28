@@ -124,5 +124,12 @@
             "description": "Jendeak bakarrik edo elkarrekin egiten duen bidaia adierazten du",
             "displayType": "Bidaia"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Autoaren marka",
+		"Model": "Modeloa",
+		"Color": "Kolorea",
+		"Bus": "Autobusa",
+		"Truck": "Kamioia"
+	}
 }

@@ -406,6 +406,62 @@
 	 * @param {Integer} [options.detourMax] Maximum minutes driver can spend driving to pick up passengers.
 	 * @param {String|Array} [options.labels] Labels of the users who can see the trip. If specified, the trip is not accessible to the public.
 	 */
+	var _carSvgs = {};
+
+	/**
+	 * A picture of the driver's car, seen from above, in its color
+	 * @method vehicleIcon
+	 * @static
+	 * @param {Object} vehicle with "type" and "color"
+	 * @param {Boolean} pulse Whether to add the animated ring used on the map
+	 * @param {Function} callback receives a data URL
+	 */
+	Travel.vehicleIcon = function (vehicle, pulse, callback) {
+		var type = String(vehicle && vehicle.type || 'sedan').replace(/[^a-z]/g, '');
+		var color = /^#[0-9a-f]{6}$/i.test(vehicle && vehicle.color) ? vehicle.color : '#c0c4cc';
+		var url = Q.url('{{Travel}}/img/vehicles/' + type + '.svg');
+		(_carSvgs[url] || (_carSvgs[url] = fetch(url).then(function (response) {
+			if (!response.ok) {
+				throw new Error('No picture for ' + type);
+			}
+			return response.text();
+		}))).then(function (svg) {
+			svg = svg.split('#BADA55').join(color);
+			if (pulse) {
+				svg = svg.replace('</svg>', '<style>.r{transform-origin:32px 32px;'
+					+ 'animation:r 1.8s ease-out infinite}@keyframes r{from{transform:scale(.55);opacity:.8}'
+					+ 'to{transform:scale(1);opacity:0}}@media (prefers-reduced-motion:reduce){.r{animation:none;opacity:0}}</style>'
+					+ '<circle class="r" cx="32" cy="32" r="30" fill="none" stroke="#f26b1d" stroke-width="2.5"/></svg>');
+			}
+			callback('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+		})['catch'](function (e) {
+			delete _carSvgs[url];
+			console.warn(e);
+		});
+	};
+
+	/**
+	 * A line naming the car, with its picture
+	 * @method vehicleElement
+	 * @static
+	 * @return {jQuery}
+	 */
+	Travel.vehicleElement = function (vehicle) {
+		var $element = Q.jQuery("<div class='Travel_vehicle'>");
+		var $img = Q.jQuery("<img alt=''>").appendTo($element);
+		var $name = Q.jQuery("<span>").appendTo($element);
+		Travel.vehicleIcon(vehicle, false, function (src) {
+			$img.attr('src', src);
+		});
+		Q.Text.get('Travel/content', function (err, content) {
+			var names = Q.getObject('vehicle', content) || {};
+			$name.text(vehicle.model
+				? vehicle.make + ' ' + vehicle.model
+				: (names[vehicle.make] || vehicle.make));
+		});
+		return $element;
+	};
+
 	Travel.Trip.create = function (type, from, to, callback, options) {
 		var fields = {
 			type: type,

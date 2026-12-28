@@ -124,5 +124,12 @@
             "description": "Mewakili perjalanan yang dibawa oleh orang, bersendirian atau bersama",
             "displayType": "Perjalanan"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Jenama kereta",
+		"Model": "Model",
+		"Color": "Warna",
+		"Bus": "Bas",
+		"Truck": "Lori"
+	}
 }

@@ -124,5 +124,12 @@
             "description": "Kinakatawan ang isang paglalakbay na kinuha ng mga tao, nag-iisa o magkasama",
             "displayType": "Paglalakbay"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Tatak ng kotse",
+		"Model": "Modelo",
+		"Color": "Kulay",
+		"Bus": "Bus",
+		"Truck": "Trak"
+	}
 }

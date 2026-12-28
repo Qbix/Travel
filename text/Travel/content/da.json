@@ -124,5 +124,12 @@
             "description": "Repræsenterer en tur, som folk tager alene eller sammen",
             "displayType": "Rejse"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Bilmærke",
+		"Model": "Model",
+		"Color": "Farve",
+		"Bus": "Bus",
+		"Truck": "Lastbil"
+	}
 }

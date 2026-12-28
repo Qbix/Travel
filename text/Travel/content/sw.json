@@ -124,5 +124,12 @@
             "description": "Inarudisha safari ambayo watu huchukua, peke yao au pamoja",
             "displayType": "Safari"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Aina ya gari",
+		"Model": "Modeli",
+		"Color": "Rangi",
+		"Bus": "Basi",
+		"Truck": "Lori"
+	}
 }

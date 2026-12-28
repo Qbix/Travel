@@ -118,9 +118,14 @@
 				"mapZoom": 100, /* rezoom the map if driver move more than this value meters */
 				"subscribe": 1000 /* radius to find Places/nearby streams to subscribe passengers */
 			},
-			/* "come out now" notice: estimated from the straight line distance */
+			/* "come out" notices: timed from the route, or else from the straight line distance */
+			"route": {
+				"refreshSeconds": 300, /* recalculate times this often while driving, 0 for never */
+				"minSeconds": 60, /* least time between recalculations when the driver is off the route */
+				"traffic": false /* use current traffic once driving (billed at a higher rate) */
+			},
 			"approaching": {
-				"minutes": 10, /* tell a passenger when the driver is about this far */
+				"minutes": [10, 5], /* tell a passenger when the driver is about this far */
 				"metersPerSecond": 7, /* typical city driving */
 				"roadFactor": 1.3 /* roads are longer than the straight line */
 			}

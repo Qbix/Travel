@@ -124,5 +124,12 @@
             "description": "Predstavlja putovanje na koje ljudi putuju sami ili zajedno",
             "displayType": "Putovanje"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Marka automobila",
+		"Model": "Model",
+		"Color": "Boja",
+		"Bus": "Autobus",
+		"Truck": "Kamion"
+	}
 }

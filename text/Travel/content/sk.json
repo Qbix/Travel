@@ -124,5 +124,12 @@
             "description": "Predstavuje cestu, ktorú ľudia podniknú samostatne alebo spolu",
             "displayType": "výlet"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Značka auta",
+		"Model": "Model",
+		"Color": "Farba",
+		"Bus": "Autobus",
+		"Truck": "Nákladné auto"
+	}
 }

@@ -124,5 +124,12 @@
             "description": "Đại diện cho một chuyến đi mà mọi người đi, một mình hoặc cùng nhau",
             "displayType": "Chuyến đi"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Hãng xe",
+		"Model": "Dòng xe",
+		"Color": "Màu",
+		"Bus": "Xe buýt",
+		"Truck": "Xe tải"
+	}
 }

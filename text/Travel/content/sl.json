@@ -124,5 +124,12 @@
             "description": "Predstavlja potovanje, ki ga ljudje odpeljejo sami ali skupaj",
             "displayType": "Izlet"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Znamka avta",
+		"Model": "Model",
+		"Color": "Barva",
+		"Bus": "Avtobus",
+		"Truck": "Tovornjak"
+	}
 }

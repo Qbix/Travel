@@ -124,5 +124,12 @@
             "description": "Jirrappreżenta vjaġġ li n-nies jieħdu, waħedhom jew flimkien",
             "displayType": "Vjaġġ"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Għamla tal-karozza",
+		"Model": "Mudell",
+		"Color": "Kulur",
+		"Bus": "Karozza tal-linja",
+		"Truck": "Trakk"
+	}
 }

@@ -124,5 +124,12 @@
             "description": "Táknar ferð sem fólk fer í, eitt og sér eða saman",
             "displayType": "Ferð"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Bíltegund",
+		"Model": "Gerð",
+		"Color": "Litur",
+		"Bus": "Rúta",
+		"Truck": "Vörubíll"
+	}
 }

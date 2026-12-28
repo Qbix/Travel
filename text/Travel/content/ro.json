@@ -124,5 +124,12 @@
             "description": "Reprezintă o călătorie pe care oamenii o iau singuri sau împreună",
             "displayType": "Excursie"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Marca mașinii",
+		"Model": "Model",
+		"Color": "Culoare",
+		"Bus": "Autobuz",
+		"Truck": "Camion"
+	}
 }

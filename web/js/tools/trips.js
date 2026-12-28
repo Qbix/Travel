@@ -8,6 +8,98 @@
 
 	var _alreadyShownDialog = false;
 
+	// A little road for the top of the ride dialogs: the car drives up,
+	// someone hops in, and they head off to the event
+	var _sceneSvg = '<svg class="Travel_scene" viewBox="0 0 320 64" aria-hidden="true">'
+		+ '<text class="Travel_scene_tree" x="52" y="30">🌳</text>'
+		+ '<text class="Travel_scene_tree" x="222" y="30">🌳</text>'
+		+ '<rect class="Travel_scene_road" x="0" y="46" width="320" height="14" rx="7"/>'
+		+ '<line class="Travel_scene_lane" x1="6" y1="53" x2="314" y2="53"/>'
+		+ '<text class="Travel_scene_flag" x="282" y="46">📍</text>'
+		+ '<text class="Travel_scene_person" x="140" y="46">🙋</text>'
+		+ '<g class="Travel_scene_car">'
+		// the car emoji faces left, so it's mirrored to drive to the right
+		+ '<text transform="translate(36 50) scale(-1 1)">🚗</text>'
+		+ '</g></svg>';
+
+	// Make, model and color of the driver's car, remembered on this device.
+	// Returns a function which gives what is chosen.
+	function _vehiclePicker($dialog) {
+		var $make = $dialog.find('select[name=vehicleMake]');
+		var $model = $dialog.find('select[name=vehicleModel]');
+		var $color = $dialog.find('input[name=vehicleColor]');
+		var $picture = $dialog.find('.Travel_trips_vehiclePicture');
+		var makes = {}, saved = {};
+		try {
+			saved = JSON.parse(localStorage.getItem('Travel.vehicle')) || {};
+		} catch (e) {}
+
+		function _get() {
+			var make = $make.val();
+			if (!make) {
+				return null;
+			}
+			return {make: make, model: $model.val() || '', color: $color.val()};
+		}
+		function _models(model) {
+			var models = Object.keys(makes[$make.val()] || {});
+			$model.children().not(':first').remove();
+			Q.each(models, function (i, name) {
+				$model.append($('<option>').val(name).text(name));
+			});
+			$model.prop('disabled', !models.length).val(model && models.indexOf(model) >= 0 ? model : '');
+		}
+		function _picture() {
+			var make = $make.val();
+			var type = (makes[make] || {})[$model.val()]
+				|| ({Bus: 'bus', Truck: 'truck'})[make] || 'sedan';
+			Travel.vehicleIcon({type: type, color: $color.val()}, false, function (src) {
+				$picture.attr('src', src);
+			});
+		}
+		function _save() {
+			_picture();
+			try {
+				localStorage.setItem('Travel.vehicle', JSON.stringify(_get()));
+			} catch (e) {}
+		}
+
+		Q.req('Travel/vehicles', 'data', function (err, response) {
+			if (Q.firstErrorMessage(err, response && response.errors)) {
+				return;
+			}
+			makes = response.slots.data.makes;
+			Q.Text.get('Travel/content', function (err, content) {
+				var names = Q.getObject('vehicle', content) || {};
+				Q.each(Object.keys(makes), function (i, make) {
+					$make.append($('<option>').val(make).text(names[make] || make));
+				});
+				if (saved.color) {
+					$color.val(saved.color);
+				}
+				if (makes[saved.make]) {
+					$make.val(saved.make);
+					_models(saved.model);
+				}
+				_picture();
+			});
+		}, {method: 'get'});
+
+		$make.on('change', function () {
+			_models();
+			_save();
+		});
+		$model.add($color).on('change', _save);
+		return _get;
+	}
+
+	function _scene(dialog) {
+		var $content = $(dialog).find('.Q_dialog_content').first();
+		if ($content.length && !$content.children('.Travel_scene').length) {
+			$content.prepend(_sceneSvg);
+		}
+	}
+
 	/**
 	 * Travel Tools
 	 * @module Travel-tools
@@ -394,11 +486,14 @@
 					}
 
 					Q.Dialogs.push({
-						title: text.ManageRides,
+						title: '🚗 ' + text.ManageRides,
 						removeOnClose: true,
 						className: 'Travel_rides_dialog',
 						content: $content[0],
-						onActivate: _load,
+						onActivate: function (dialog) {
+							_scene(dialog);
+							_load();
+						},
 						onClose: function () {
 							tool.refresh();
 						}
@@ -432,6 +527,7 @@
 						name: "Travel/trips/select"
 					},
 					onActivate: function (dialog) {
+						_scene(dialog);
 						$(".Travel_trips_going, .Travel_trips_group", dialog).remove();
 
 						// need a ride button
@@ -461,7 +557,7 @@
 				var suggestTripType = tripType || state.tripType;
 
 				Q.Dialogs.push({
-					title: 'Need a Ride',
+					title: '🙋 ' + (Q.getObject(['trips', 'NeedRide'], tool.state.text) || 'Need a Ride'),
 					removeOnClose: true,
 					className: "Travel_trips_related",
 					template: {
@@ -473,6 +569,7 @@
 					},
 					onActivate: function() {
 						var $dialog = $(this);
+						_scene($dialog);
 						var relationSelect = $(".Travel_trips_tabs", $dialog);
 
 						$dialog.attr("data-tripType", suggestTripType); // default trip type
@@ -686,12 +783,12 @@
 				var $detourType = $('<select name="detourType" />');
 				var distVal = Places.units[Places.metric ? 'kilometers' : 'miles'];
 				$detourType.append($('<option />', {value: "minutes"}).html("Minutes"));
-				$detourType.append($('<option />', {value: distVal}).html(distVal));
+				$detourType.append($('<option />', {value: Places.metric ? 'kilometers' : 'miles'}).html(distVal));
 
 				// create composer dialog
 				var offerRide = (state.text.OfferRide || 'Offer a Ride');
 				Q.Dialogs.push({
-					title: offerRide,
+					title: '🚘 ' + offerRide,
 					className: "Travel_trips_composer",
 					template: {
 						name: 'Travel/trips/composer',
@@ -704,12 +801,14 @@
 					},
 					onActivate: function () {
 						var $dialog = $(this);
+						_scene($dialog);
 						// need to set correct z-index to show correct pickadate
 						var dialogZindex = parseInt($dialog.css("z-index")) || 0;
 						var $labels = $('select[name=labels]', $dialog);
 						var $detourMax = $('input[name=detourMax]', $dialog);
 						var $detourType = $('select[name=detourType]', $dialog);
 						var $peopleMax = $('select[name=peopleMax]', $dialog);
+						var vehicle = _vehiclePicker($dialog);
 						var $arriveTimeDay = $("input[name=arriveTimeDay]", $dialog);
 						var $arriveTime = $("select[name=arriveTime]", $dialog);
 						var $departTimeDay = $("input[name=departTimeDay]", $dialog);
@@ -1068,6 +1167,7 @@
 									detourMax: parseFloat($detourMax.val()) || 0,
 									detourType: $detourType.val(),
 									labels: $labels.val(),
+									vehicle: vehicle(),
 									recurring: userRecurring
 								};
 
@@ -1226,8 +1326,8 @@
 
 	Q.Template.set('Travel/trips/preview',
 		'<div class="Travel_trips_tabs">' +
-		'	<span class="Travel_trips_tab" data-relation="Travel/to">{{trip.to}}</span>' +
-		'	<span class="Travel_trips_tab" data-relation="Travel/from">{{trip.from}}</span>' +
+		'	<span class="Travel_trips_tab" data-relation="Travel/to">📍 {{trip.to}}</span>' +
+		'	<span class="Travel_trips_tab" data-relation="Travel/from">🏠 {{trip.from}}</span>' +
 		'</div>' +
 		'<div class="Travel_trips_content">'	 +
 		'	<div class="Travel_trips_list" data-relation="Travel/to">' +
@@ -1282,26 +1382,34 @@
 		+ '				<td class="Travel_trips_loc_address"><div class="Travel_trips_loc_placesLocation" data-direction="fromLocation"></div></td>'
 		+ '			</tr>'
 		+ '			<tr class="Travel_trips_loc_arriveTime" data-for="tripTo">'
-		+ '				<th>{{trip.arriveTime}}: <select name="arriveTime"></select><input name="arriveTimeDay" /></th>'
+		+ '				<th>🕒 {{trip.arriveTime}}: <select name="arriveTime"></select><input name="arriveTimeDay" /></th>'
 		+ '			</tr>'
 		+ '			<tr class="Travel_trips_loc_fromtoo" data-for="fromToo">'
-		+ '				<th>{{trip.departTime}}: <select name="departTime"></select><input name="departTimeDay" /></th>'
+		+ '				<th>🕒 {{trip.departTime}}: <select name="departTime"></select><input name="departTimeDay" /></th>'
 		+ '			</tr>'
 		+ '			<tr class="Travel_trips_recurring_tr">'
-		+ '				<th>{{trips.Recurring}}:</th>'
+		+ '				<th>🔁 {{trips.Recurring}}:</th>'
 		+ '			</tr>'
 		+ '			<tr class="Travel_trips_recurring_tr">'
 		+ '				<td class="Travel_trips_recurring"><i class="settings"></i></td>'
 		+ '			</tr>'
 		+ '			<tr>'
+		+ '				<th class="Travel_trips_vehicle">'
+		+ '					<img class="Travel_trips_vehiclePicture" alt="">'
+		+ '					<select name="vehicleMake"><option value="" disabled selected>{{vehicle.Make}}</option></select>'
+		+ '					<select name="vehicleModel" disabled><option value="" disabled selected>{{vehicle.Model}}</option></select>'
+		+ '					<label>{{vehicle.Color}} <input type="color" name="vehicleColor" value="#c0c4cc"></label>'
+		+ '				</th>'
+		+ '			</tr>'
+		+ '			<tr>'
 		+ '				<td colspan="2" class="Travel_trips_offer">'
-		+ '{{trip.offerAtMostPeople}}: '
+		+ '👥 {{trip.offerAtMostPeople}}: '
 		+ '{{{peopleMax}}}&nbsp;<select name="labels"><option value="" selected="selected">{{trip.people}}</option></select>'
 		+ '				</td>'
 		+ '			</tr>'
 		+ '			<tr>'
 		+ '				<td colspan="2" class="Travel_trips_offer">'
-		+ '{{trip.maxDetour}}: {{{detourMax}}}'
+		+ '↩️ {{trip.maxDetour}}: {{{detourMax}}}'
 		+ '				</td>'
 		+ '			</tr>'
 		+ '			<tr>'

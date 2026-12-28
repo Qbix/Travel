@@ -124,5 +124,12 @@
             "description": "代表人们单独或一起旅行",
             "displayType": "旅"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "汽车品牌",
+		"Model": "车型",
+		"Color": "颜色",
+		"Bus": "公交车/客车",
+		"Truck": "卡车"
+	}
 }

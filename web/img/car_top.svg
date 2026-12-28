@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<style>
+.pulse{transform-origin:32px 32px;animation:pulse 1.8s ease-out infinite}
+.beam{animation:beam 1.2s ease-in-out infinite alternate}
+@keyframes pulse{from{transform:scale(.55);opacity:.8}to{transform:scale(1);opacity:0}}
+@keyframes beam{from{opacity:.25}to{opacity:.7}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none;opacity:0}.beam{animation:none}}
+</style>
+<circle class="pulse" cx="32" cy="32" r="30" fill="none" stroke="#f26b1d" stroke-width="3"/>
+<g class="beam" fill="#ffd54a"><path d="M25 13 L18 0 L29 0 Z"/><path d="M39 13 L35 0 L46 0 Z"/></g>
+<g fill="#222"><rect x="17" y="18" width="5" height="10" rx="2"/><rect x="42" y="18" width="5" height="10" rx="2"/><rect x="17" y="40" width="5" height="10" rx="2"/><rect x="42" y="40" width="5" height="10" rx="2"/></g>
+<rect x="20" y="10" width="24" height="46" rx="10" fill="#f26b1d" stroke="#fff" stroke-width="2"/>
+<path d="M24 27 Q32 21 40 27 L38 33 L26 33 Z" fill="#cfe8ff"/>
+<rect x="25" y="33" width="14" height="12" rx="2" fill="#d9540c"/>
+<path d="M26 46 L38 46 L39 50 Q32 53 25 50 Z" fill="#cfe8ff"/>
+<circle cx="26" cy="14" r="2.3" fill="#fff6c2"/><circle cx="38" cy="14" r="2.3" fill="#fff6c2"/>
+</svg>

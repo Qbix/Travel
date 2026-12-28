@@ -499,6 +499,7 @@
 							$(tool.element).html(html).activate(function () {
 								if (fields.passenger) {
 									tool.showNotAttending();
+									tool.showVehicle(state.tripStream.getAttribute('vehicle'));
 								}
 								if(fields.mapType == "Travel/navigation"){
 									navigation = state.navigation = tool.child('Travel_navigation', 'Travel/navigation');
@@ -925,6 +926,18 @@
 			 * @param {object} coords Coordinates need to center map. If ommited, current user coordinates use.
 			 */
 			/**
+			 * Tell passengers which car to look for
+			 * @method showVehicle
+			 * @param {Object} vehicle
+			 */
+			showVehicle: function (vehicle) {
+				var tool = this;
+				if (!vehicle || tool.$('.Travel_vehicle').length) {
+					return;
+				}
+				Travel.vehicleElement(vehicle).prependTo(tool.$('.Travel_trip_actions'));
+			},
+			/**
 			 * Tell a passenger when the driver isn't attending the event the ride is for
 			 * @method showNotAttending
 			 */
@@ -1260,7 +1273,6 @@
 					}*/
 					//------- </test code> ------
 
-					var calculatedHeading = 0;
 					var newCoords = {
 						latitude: parseFloat(crd.latitude),
 						longitude: parseFloat(crd.longitude)
@@ -1269,14 +1281,26 @@
 					var distanceMoved;
 					if (oldCoords && oldCoords.latitude && oldCoords.longitude) {
 						distanceMoved = Places.distance(newCoords.latitude, newCoords.longitude, oldCoords.latitude, oldCoords.longitude);
-						calculatedHeading = Places.heading(oldCoords.latitude, oldCoords.longitude, crd.latitude, crd.longitude);
 					} else {
 						distanceMoved = Math.max(state.distances.mapZoom, state.distances.precision) + 1;
 					}
 
 					// change heading only for driver
 					if(state.isDriver){
-						newCoords.heading = crd.heading || calculatedHeading;
+						var anchor = state.headingFrom || (oldCoords && oldCoords.latitude ? oldCoords : null);
+						if (!anchor) {
+							state.headingFrom = newCoords;
+						} else if (Places.distance(anchor.latitude, anchor.longitude, newCoords.latitude, newCoords.longitude) >= 8) {
+							// ignore GPS jitter, which would spin a car standing still
+							state.lastHeading = Places.heading(anchor.latitude, anchor.longitude, newCoords.latitude, newCoords.longitude);
+							state.headingFrom = newCoords;
+						}
+						if (crd.speed > 2 && crd.heading !== null && isFinite(crd.heading)) {
+							state.lastHeading = crd.heading;
+						}
+						if (state.lastHeading !== undefined) {
+							newCoords.heading = state.lastHeading;
+						}
 					}
 
 					// move current user avatar on map
@@ -1309,9 +1333,10 @@
 					// set special icon for driver
 					return Q.extend(coordinates, {
 						avatar: {
-							icon: Q.url('{{Travel}}/img/icon_car.png'),
+							icon: Q.url('{{Travel}}/img/car_top.svg'),
 							reflectIconChanges: false,
-							className: 'Travel_map_car'
+							className: 'Travel_map_car',
+							car: state.tripStream && state.tripStream.getAttribute('vehicle')
 						}
 					});
 				}
@@ -1355,49 +1380,24 @@
 					return;
 				}
 		
-				// if user already on map - animate moving
-				avatar.heading = avatar.heading || 0;
-				coordinates.heading = coordinates.heading || avatar.heading;
-		
-				avatar.heading = function(a, c){
-					var r, r1, r2;
-					if(a > c){
-						r1 = a - c;
-						r2 = c - a + 360;
-		
-						if (r1 > r2) {
-							if(a > 0){
-								return a - 360;
-							}else{
-								return a;
-							}
-						}else{
-							return a;
-						}
-					}else{
-						return a;
+				// if user already on map - animate moving, with the car facing
+				// the way it has been going
+				var from = {
+					latitude: avatar.latitude,
+					longitude: avatar.longitude,
+					heading: avatar.heading || 0
+				};
+				var heading = from.heading;
+				if (userId === driverUserId) {
+					if (isFinite(coordinates.heading) && coordinates.heading !== null
+					&& coordinates.heading !== '') {
+						heading = parseFloat(coordinates.heading);
+					} else if (Places.distance(from.latitude, from.longitude, coordinates.latitude, coordinates.longitude) >= 8) {
+						heading = Places.heading(from.latitude, from.longitude, coordinates.latitude, coordinates.longitude);
 					}
-		
-				}(avatar.heading, coordinates.heading);
-				coordinates.heading = function(a, c){
-					var r, r1, r2;
-					if(a < c){
-						r1 = c - a;
-						r2 = a - c + 360;
-		
-						if(r1 > r2){
-							if(a > 0){
-								return -1*r2;
-							}else{
-								return a - r2;
-							}
-						}else{
-							return c;
-						}
-					}else{
-						return c;
-					}
-				}(avatar.heading, coordinates.heading);
+				}
+				// turn the short way around
+				coordinates.heading = from.heading + ((heading - from.heading) % 360 + 540) % 360 - 180;
 		
 				if (navigation) {
 					// navigation moves marker of the driver
@@ -1414,9 +1414,9 @@
 				function _animateMove() {
 					Q.Animation.play(function (x, y) {
 						map.moveAvatar(userId, {
-							latitude: avatar.latitude + (coordinates.latitude - avatar.latitude) * y,
-							longitude: avatar.longitude + (coordinates.longitude - avatar.longitude) * y,
-							heading: avatar.heading + (coordinates.heading - avatar.heading) * y
+							latitude: from.latitude + (coordinates.latitude - from.latitude) * y,
+							longitude: from.longitude + (coordinates.longitude - from.longitude) * y,
+							heading: from.heading + (coordinates.heading - from.heading) * y
 						});
 					}, state.animation.duration, state.animation.ease);
 				}

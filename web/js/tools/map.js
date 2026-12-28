@@ -349,6 +349,27 @@ Q.Tool.define("Travel/map", function (options) {
 					'rotate(' + that.heading + 'deg)';
 				}
 
+				// show the driver's own kind and color of car
+				var car = coordinates && coordinates.avatar && coordinates.avatar.car;
+				if (car) {
+					var element = this.element;
+					Travel.vehicleIcon(car, true, function (src) {
+						function _show() {
+							$(element).find('img').each(function () {
+								if (this.getAttribute('src') !== src) {
+									this.setAttribute('src', src);
+								}
+							});
+						}
+						_show();
+						new MutationObserver(_show).observe(element, {
+							childList: true, subtree: true,
+							// lazy loading sets the image later
+							attributeFilter: ["src"]
+						});
+					});
+				}
+
 				// add marker to global array
 				tool.markers[userId] = marker;
 				marker.avatarTool = this;

@@ -124,5 +124,12 @@
             "description": "Representerar en resa som människor tar ensam eller tillsammans",
             "displayType": "Resa"
         }
-    }
+    },
+	"vehicle": {
+		"Make": "Bilmärke",
+		"Model": "Modell",
+		"Color": "Färg",
+		"Bus": "Buss",
+		"Truck": "Lastbil"
+	}
 }

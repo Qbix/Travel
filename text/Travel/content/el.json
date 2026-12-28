@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "Πώς θα πάτε;",
+        "GettingHome": "Πώς θα γυρίσετε σπίτι;",
         "WhatToOffer": "Τι θέλετε να προσφέρετε;",
         "PassengertripCanceled": "Refuse Trip",
         "Subscribe": "Εγγραφείτε",

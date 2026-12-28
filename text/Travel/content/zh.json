@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "你怎么去？",
+        "GettingHome": "你怎么回家？",
         "WhatToOffer": "你想提供什么？",
         "PassengertripCanceled": "拒绝旅行",
         "Subscribe": "订阅",

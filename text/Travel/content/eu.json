@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "Nola joango zara?",
+        "GettingHome": "Nola itzuliko zara etxera?",
         "WhatToOffer": "Zer eskaini nahi duzu?",
         "PassengertripCanceled": "Ukatu bidaia",
         "Subscribe": "Harpidetu",

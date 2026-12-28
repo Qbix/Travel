@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "คุณจะเดินทางไปอย่างไร",
+        "GettingHome": "กลับบ้านยังไง?",
         "WhatToOffer": "คุณต้องการเสนออะไร",
         "PassengertripCanceled": "ปฏิเสธการเดินทาง",
         "Subscribe": "สมัครสมาชิก",

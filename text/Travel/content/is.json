@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "Hvernig kemstu þangað?",
+        "GettingHome": "Hvernig kemstu heim?",
         "WhatToOffer": "Hvað viltu bjóða?",
         "PassengertripCanceled": "Neita ferð",
         "Subscribe": "Gerast áskrifandi",

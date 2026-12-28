@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "Miten pääset perille?",
+        "GettingHome": "Miten pääset kotiin?",
         "WhatToOffer": "Mitä haluat tarjota?",
         "PassengertripCanceled": "Kieltäydy matkaan",
         "Subscribe": "merkitä",

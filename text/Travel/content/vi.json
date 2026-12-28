@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "Bạn đến đó bằng cách nào?",
+        "GettingHome": "Về nhà bằng gì?",
         "WhatToOffer": "Bạn muốn cung cấp những gì?",
         "PassengertripCanceled": "Chuyến đi từ chối",
         "Subscribe": "Theo dõi",

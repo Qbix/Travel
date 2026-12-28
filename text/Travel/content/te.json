@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "అక్కడికి ఎలా చేరుకుంటారు?",
+        "GettingHome": "ఇంటికి ఎలా వెళ్తారు?",
         "WhatToOffer": "మీరు ఏమి అందించాలనుకుంటున్నారు?",
         "PassengertripCanceled": "ట్రిప్ తిరస్కరించు",
         "Subscribe": "సబ్స్క్రయిబ్",

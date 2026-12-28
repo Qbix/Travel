@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "¿Cómo vas a llegar?",
+        "GettingHome": "¿Cómo vas a volver a casa?",
         "WhatToOffer": "¿Qué quieres ofrecer?",
         "PassengertripCanceled": "Viaje de rechazo",
         "Subscribe": "Suscribir",

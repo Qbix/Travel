@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "Како ќе стигнете?",
+        "GettingHome": "Како ќе се вратите дома?",
         "WhatToOffer": "Што сакаш да понудиш?",
         "PassengertripCanceled": "Одбијте патување",
         "Subscribe": "Претплати се",

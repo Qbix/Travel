@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "Як дабірацца?",
+        "GettingHome": "Як дабярэцеся дадому?",
         "WhatToOffer": "Што вы хочаце прапанаваць?",
         "PassengertripCanceled": "адмоўцеся Trip",
         "Subscribe": "падпісвацца",

@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "Conas a rachaidh tú ann?",
+        "GettingHome": "Ag dul abhaile?",
         "WhatToOffer": "Cad ba mhaith leat a thairiscint?",
         "PassengertripCanceled": "Turas Bruscair",
         "Subscribe": "Liostáil",

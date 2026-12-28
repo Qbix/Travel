@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "Kif se tasal hemm?",
+        "GettingHome": "Kif se tmur lura d-dar?",
         "WhatToOffer": "Xi trid toffri?",
         "PassengertripCanceled": "Irrifjuta Vjaġġ",
         "Subscribe": "Abbona",

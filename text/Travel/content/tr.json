@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "Oraya nasıl gideceksiniz?",
+        "GettingHome": "Eve nasıl döneceksin?",
         "WhatToOffer": "Ne teklif etmek istersin",
         "PassengertripCanceled": "Seyahati Reddet",
         "Subscribe": "Abone ol",

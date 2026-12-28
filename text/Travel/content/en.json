@@ -89,6 +89,7 @@
     },
     "trips": {
         "GettingThere": "Getting there?",
+        "GettingHome": "Getting home?",
         "WhatToOffer": "What do you want to offer?",
         "PassengertripCanceled": "Refuse Trip",
         "Subscribe": "Subscribe",

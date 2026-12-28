@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "Kā nokļūsiet?",
+        "GettingHome": "Kā nokļūsiet mājās?",
         "WhatToOffer": "Ko jūs vēlaties piedāvāt?",
         "PassengertripCanceled": "Atteikt ceļojumu",
         "Subscribe": "Abonēt",

@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "Cum ajungeți acolo?",
+        "GettingHome": "Cum ajungi acasă?",
         "WhatToOffer": "Ce vrei să oferi?",
         "PassengertripCanceled": "Refuza călătoriei",
         "Subscribe": "Abonati-va",

@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "Kaip nuvyksite?",
+        "GettingHome": "Kaip grįšite namo?",
         "WhatToOffer": "Ką norite pasiūlyti?",
         "PassengertripCanceled": "Atmesti kelionę",
         "Subscribe": "Prenumeruoti",

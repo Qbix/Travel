@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "Ako sa tam dostanete?",
+        "GettingHome": "Ako sa dostanete domov?",
         "WhatToOffer": "Čo chceš ponúknuť?",
         "PassengertripCanceled": "Odmietnutie cesty",
         "Subscribe": "predplatiť",

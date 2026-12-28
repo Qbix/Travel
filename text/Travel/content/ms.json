@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "Bagaimana anda ke sana?",
+        "GettingHome": "Macam mana nak balik?",
         "WhatToOffer": "Apa yang anda mahu tawarkan?",
         "PassengertripCanceled": "Tolak Lawatan",
         "Subscribe": "Langgan",

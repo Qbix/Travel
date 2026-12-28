@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "Hogyan jutsz oda?",
+        "GettingHome": "Hogyan jutsz haza?",
         "WhatToOffer": "Mit akarsz kínálni?",
         "PassengertripCanceled": "Visszautasítás",
         "Subscribe": "Iratkozz fel",

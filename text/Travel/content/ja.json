@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "会場までの移動手段は？",
+        "GettingHome": "帰りはどうする？",
         "WhatToOffer": "何を提供したいですか？",
         "PassengertripCanceled": "旅行を拒否",
         "Subscribe": "申し込む",

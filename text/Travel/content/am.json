@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "እንዴት ይመጣሉ?",
+        "GettingHome": "ወደ ቤት እንዴት ትመለሳለህ?",
         "WhatToOffer": "ምን ማቅረብ ይፈልጋሉ?",
         "PassengertripCanceled": "ጉዞን እምቢ ማለት",
         "Subscribe": "ሰብስክራይብ ያድርጉ",

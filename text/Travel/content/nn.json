@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "Korleis kjem du deg dit?",
+        "GettingHome": "Korleis kjem du deg heim?",
         "WhatToOffer": "Hva vil du tilby?",
         "PassengertripCanceled": "Refuse Trip",
         "Subscribe": "Abonnere",

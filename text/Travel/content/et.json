@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "Kuidas kohale saad?",
+        "GettingHome": "Kuidas koju saad?",
         "WhatToOffer": "Mida soovite pakkuda?",
         "PassengertripCanceled": "Reisija keeldumine",
         "Subscribe": "Telli",

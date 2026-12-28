@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "Hoe kom jy daar?",
+        "GettingHome": "Kom jy by die huis?",
         "WhatToOffer": "Wat wil jy aanbied?",
         "PassengertripCanceled": "Vullis reis",
         "Subscribe": "Betaal",

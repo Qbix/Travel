@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "Paano ka pupunta?",
+        "GettingHome": "Paano ka uuwi?",
         "WhatToOffer": "Ano ang gusto mong mag-alok?",
         "PassengertripCanceled": "Tanggihan ang Trip",
         "Subscribe": "Mag-subscribe",

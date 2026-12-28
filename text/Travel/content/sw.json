@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "Utafikaje huko?",
+        "GettingHome": "Utarudije nyumbani?",
         "WhatToOffer": "Unataka kutoa nini?",
         "PassengertripCanceled": "Safari Safari",
         "Subscribe": "Jisajili",

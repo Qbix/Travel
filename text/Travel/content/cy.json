@@ -60,6 +60,7 @@
     },
     "trips": {
         "GettingThere": "Sut byddwch chi’n cyrraedd?",
+        "GettingHome": "Sut ewch chi adref?",
         "WhatToOffer": "Beth ydych chi am ei gynnig?",
         "PassengertripCanceled": "Taith Sbwriel",
         "Subscribe": "Tanysgrifiwch",

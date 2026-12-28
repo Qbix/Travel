@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Registrační značka",
 		"Make": "Značka auta",
 		"Model": "Model",
 		"Color": "Barva",

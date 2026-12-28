@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Valstybinis numeris",
 		"Make": "Automobilio markė",
 		"Model": "Modelis",
 		"Color": "Spalva",

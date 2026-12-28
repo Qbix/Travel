@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Plât rhif",
 		"Make": "Gwneuthuriad y car",
 		"Model": "Model",
 		"Color": "Lliw",

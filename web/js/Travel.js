@@ -22,6 +22,7 @@
 		"Travel/trip/related": "{{Travel}}/js/tools/trip/related.js",
 		"Travel/participants": "{{Travel}}/js/tools/travel/participants.js",
 		"Travel/map": "{{Travel}}/js/tools/map.js",
+		"Travel/car/preview": "{{Travel}}/js/tools/car/preview.js",
 		"Travel/navigation": "{{Travel}}/js/tools/navigation.js"
 	});
 

@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Nombor plat",
 		"Make": "Jenama kereta",
 		"Model": "Model",
 		"Color": "Warna",

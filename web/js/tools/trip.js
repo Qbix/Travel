@@ -287,6 +287,8 @@
 							}
 							// place user avatar on map
 							tool.moveAvatar(state.currentUserId, loc);
+							// now a rider, so the license plate may be shown
+							tool.showVehicle(state.tripStream.getAttribute('vehicle'));
 						});
 					}
 				});
@@ -932,10 +934,43 @@
 			 */
 			showVehicle: function (vehicle) {
 				var tool = this;
-				if (!vehicle || tool.$('.Travel_vehicle').length) {
+				if (!vehicle) {
 					return;
 				}
-				Travel.vehicleElement(vehicle).prependTo(tool.$('.Travel_trip_actions'));
+				var stream = tool.state.tripStream;
+				var element = tool.element.querySelector('.Travel_car_preview_tool');
+				if (!element) {
+					element = Q.Tool.setUpElement('div', 'Travel/car/preview', {
+						vehicle: vehicle,
+						userId: stream.fields.publisherId,
+						height: 120
+					}, null, tool.prefix);
+					tool.$('.Travel_trip_actions').prepend(element);
+					Q.activate(element, _plate);
+				} else if (element.Q && element.Q('Travel/car/preview')) {
+					_plate.call(element.Q('Travel/car/preview'));
+				}
+
+				// the server returns it only to the driver and riders who joined
+				function _plate() {
+					var preview = this;
+					Q.req('Travel/plate', 'data', function (err, response) {
+						if (Q.firstErrorMessage(err, response && response.errors)) {
+							return;
+						}
+						var plate = response.slots.data.plate;
+						if (plate && plate !== preview.state.plate) {
+							preview.state.plate = plate;
+							preview.refresh();
+						}
+					}, {
+						method: 'get',
+						fields: {
+							publisherId: stream.fields.publisherId,
+							streamName: stream.fields.name
+						}
+					});
+				}
 			},
 			/**
 			 * Tell a passenger when the driver isn't attending the event the ride is for

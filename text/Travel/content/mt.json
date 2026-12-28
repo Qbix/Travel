@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "License plate",
 		"Make": "Għamla tal-karozza",
 		"Model": "Mudell",
 		"Color": "Kulur",

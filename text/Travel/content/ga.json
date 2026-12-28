@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Uimhirphláta",
 		"Make": "Déanamh an chairr",
 		"Model": "Samhail",
 		"Color": "Dath",

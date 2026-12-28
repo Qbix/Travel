@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "License plate",
 		"Make": "Bilmerke",
 		"Model": "Modell",
 		"Color": "Farge",

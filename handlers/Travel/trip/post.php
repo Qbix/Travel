@@ -124,10 +124,13 @@ function Travel_trip_post($params)
 			= array($attributes["to"], $attributes["from"]);
 
 		// create trip stream
-		Travel_Trip::create(
+		$tripFrom = Travel_Trip::create(
 			$user->id, $fields, Q::ifset($r, 'relateTo', array()), $options
 		);
+		Travel_Trip::savePlate($tripFrom['stream'], Q::ifset($r, 'plate', null));
 	}
+
+	Travel_Trip::savePlate($tripTo['stream'], Q::ifset($r, 'plate', null));
 
 	// set just one of the trips in the response
 	Q_Response::setSlot('stream', $tripTo["stream"]->exportArray());

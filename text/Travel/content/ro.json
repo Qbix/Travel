@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Număr de înmatriculare",
 		"Make": "Marca mașinii",
 		"Model": "Model",
 		"Color": "Culoare",

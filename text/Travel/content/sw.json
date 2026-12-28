@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Nambari ya gari",
 		"Make": "Aina ya gari",
 		"Model": "Modeli",
 		"Color": "Rangi",

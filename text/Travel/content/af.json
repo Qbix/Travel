@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Nommerplaat",
 		"Make": "Motorfabrikaat",
 		"Model": "Model",
 		"Color": "Kleur",

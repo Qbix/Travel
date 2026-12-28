@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Plaka",
 		"Make": "Tatak ng kotse",
 		"Model": "Modelo",
 		"Color": "Kulay",

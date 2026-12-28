@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Registarska oznaka",
 		"Make": "Marka automobila",
 		"Model": "Model",
 		"Color": "Boja",

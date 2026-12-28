@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Numer rejestracyjny",
 		"Make": "Marka samochodu",
 		"Model": "Model",
 		"Color": "Kolor",

@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "车牌号",
 		"Make": "汽车品牌",
 		"Model": "车型",
 		"Color": "颜色",

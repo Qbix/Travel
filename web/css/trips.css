@@ -327,12 +327,6 @@ table.Travel_trips_loc {
 	display: none;
 }
 
-/* one Group Rides button stands in for need/offer until you have a ride */
-.Travel_trips_tool .Travel_trips_notGoing,
-.Travel_trips_tool[data-going]:not([data-going=""]) .Travel_trips_group {
-	display: none;
-}
-
 .Travel_trip_chosen {
 	display: flex;
 	align-items: center;
@@ -417,9 +411,6 @@ table.Travel_trips_loc {
 }
 
 /**************** Emojis and the little road ************************/
-.Travel_trips_buttons .Travel_trips_group::before { content: "🚗 "; }
-.Travel_trips_buttons .Travel_trips_need::before { content: "🙋 "; }
-.Travel_trips_buttons .Travel_trips_offer::before { content: "🚘 "; }
 .Travel_trips_buttons .Travel_trips_to::before { content: "📍 "; }
 .Travel_trips_buttons .Travel_trips_from::before { content: "🏠 "; }
 .Travel_trips_buttons .Travel_trips_manage::before { content: "🛠️ "; }
@@ -462,3 +453,15 @@ table.Travel_trips_loc {
 .Travel_trips_vehiclePicture { width: 56px; height: 56px; vertical-align: middle; margin-right: 6px; transform: rotate(90deg); }
 .Travel_vehicle { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .Travel_vehicle img { width: 40px; height: 40px; transform: rotate(90deg); }
+
+/* the row on the event: car icon, then the choices, from the start of the line */
+.Travel_trips_tool .Travel_trips_buttons {
+	text-align: start;
+}
+.Travel_trips_tool .Travel_trips_buttons > div {
+	text-align: start !important; /* themes set left, which is wrong in rtl */
+}
+.Travel_trips_tool .Travel_trips_buttons .Travel_trips_notGoing::before {
+	margin-right: 0;
+	margin-inline-end: 24px;
+}

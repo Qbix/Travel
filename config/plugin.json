@@ -28,6 +28,14 @@
 	},
 	"Streams": {
 		"types": {
+			"Travel/plate": {
+				"create": false,
+				"edit": false,
+				"defaults": {
+					"icon": "{{Travel}}/img/icons/Travel/trip",
+					"title": "License plate"
+				}
+			},
 			"Travel/trip": {
 				"emoji": "🛣️",
 				"create": true,

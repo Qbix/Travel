@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Evidenčné číslo",
 		"Make": "Značka auta",
 		"Model": "Model",
 		"Color": "Farba",

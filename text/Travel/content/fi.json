@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Rekisterinumero",
 		"Make": "Automerkki",
 		"Model": "Malli",
 		"Color": "Väri",

@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Registreringsnummer",
 		"Make": "Bilmärke",
 		"Model": "Modell",
 		"Color": "Färg",

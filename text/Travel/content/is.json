@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Bílnúmer",
 		"Make": "Bíltegund",
 		"Model": "Gerð",
 		"Color": "Litur",

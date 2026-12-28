@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Kenteken",
 		"Make": "Automerk",
 		"Model": "Model",
 		"Color": "Kleur",

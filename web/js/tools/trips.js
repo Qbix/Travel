@@ -28,11 +28,21 @@
 		var $make = $dialog.find('select[name=vehicleMake]');
 		var $model = $dialog.find('select[name=vehicleModel]');
 		var $color = $dialog.find('input[name=vehicleColor]');
+		var $plate = $dialog.find('input[name=plate]');
 		var $picture = $dialog.find('.Travel_trips_vehiclePicture');
 		var makes = {}, saved = {};
 		try {
 			saved = JSON.parse(localStorage.getItem('Travel.vehicle')) || {};
 		} catch (e) {}
+
+		try {
+			$plate.val(localStorage.getItem('Travel.plate') || '');
+		} catch (e) {}
+		$plate.on('input', function () {
+			try {
+				localStorage.setItem('Travel.plate', $plate.val());
+			} catch (e) {}
+		});
 
 		function _get() {
 			var make = $make.val();
@@ -345,12 +355,6 @@
 							 return false;
 						});
 
-						// the one button shown to people who have no ride yet
-						tool.$('.Travel_trips_group').on(Q.Pointer.fastclick, function () {
-							tool.selectNeedOffer();
-							return false;
-						});
-
 						// offer a ride button
 						tool.$('.Travel_trips_offer').on(Q.Pointer.fastclick, function () {
 							tool.composer();
@@ -528,7 +532,7 @@
 					},
 					onActivate: function (dialog) {
 						_scene(dialog);
-						$(".Travel_trips_going, .Travel_trips_group", dialog).remove();
+						$(".Travel_trips_going", dialog).remove();
 
 						// need a ride button
 						$('.Travel_trips_need', dialog)
@@ -1168,6 +1172,7 @@
 									detourType: $detourType.val(),
 									labels: $labels.val(),
 									vehicle: vehicle(),
+									plate: $dialog.find('input[name=plate]').val(),
 									recurring: userRecurring
 								};
 
@@ -1311,7 +1316,6 @@
 
 	Q.Template.set('Travel/trips/select',
 		'<div class="Travel_trips_buttons">' +
-		'	<button class="Q_button Travel_trips_group">{{trips.GroupRides}}</button>' +
 		'	<div class="Travel_trips_notGoing">' +
 		'		<button class="Q_button Travel_trips_need">{{trips.NeedRide}}</button>' +
 		'		<button class="Q_button Travel_trips_offer">{{trips.OfferRide}}</button>' +
@@ -1399,6 +1403,7 @@
 		+ '					<select name="vehicleMake"><option value="" disabled selected>{{vehicle.Make}}</option></select>'
 		+ '					<select name="vehicleModel" disabled><option value="" disabled selected>{{vehicle.Model}}</option></select>'
 		+ '					<label>{{vehicle.Color}} <input type="color" name="vehicleColor" value="#c0c4cc"></label>'
+		+ '					<input type="text" name="plate" maxlength="12" autocomplete="off" placeholder="{{vehicle.Plate}}">'
 		+ '				</th>'
 		+ '			</tr>'
 		+ '			<tr>'

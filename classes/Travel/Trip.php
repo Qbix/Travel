@@ -1036,6 +1036,65 @@ class Travel_Trip extends Base_Travel_Trip
 	}
 
 	/**
+	 * Keeps the license plate of a trip in a stream of its own that nobody can read
+	 * directly, since trips themselves may be visible to anyone.
+	 * @method savePlate
+	 * @static
+	 * @param {Streams_Stream} $trip
+	 * @param {string} $plate
+	 */
+	static function savePlate($trip, $plate)
+	{
+		if (!is_string($plate)) {
+			return;
+		}
+		$plate = trim(preg_replace('/[^\p{L}\p{N} \-]+/u', '', $plate));
+		if ($plate === '') {
+			return;
+		}
+		$tripId = explode('/', $trip->name);
+		Streams::create($trip->publisherId, $trip->publisherId, 'Travel/plate', array(
+			'name' => 'Travel/plate/' . end($tripId),
+			'readLevel' => 0,
+			'writeLevel' => 0,
+			'adminLevel' => 0,
+			'attributes' => array('plate' => mb_substr($plate, 0, 12, 'UTF-8'))
+		), array('skipAccess' => true));
+	}
+
+	/**
+	 * The license plate, only for the driver and for riders who joined the trip
+	 * @method plate
+	 * @static
+	 * @param {Streams_Stream} $trip
+	 * @param {string} $asUserId
+	 * @return {string} empty if there is none or the user may not see it
+	 */
+	static function plate($trip, $asUserId)
+	{
+		if ($asUserId !== $trip->publisherId) {
+			$participant = new Streams_Participant();
+			$participant->publisherId = $trip->publisherId;
+			$participant->streamName = $trip->name;
+			$participant->userId = $asUserId;
+			if (!$participant->retrieve()
+			or $participant->state !== 'participating'
+			or !in_array($participant->getExtra('state'), array('waiting', 'riding', 'arrived'))) {
+				return '';
+			}
+		}
+		$tripId = explode('/', $trip->name);
+		$stream = new Streams_Stream();
+		$stream->publisherId = $trip->publisherId;
+		$stream->name = 'Travel/plate/' . end($tripId);
+		if (!$stream->retrieve()) {
+			return '';
+		}
+		$attributes = Q::json_decode($stream->attributes ? $stream->attributes : '{}', true);
+		return Q::ifset($attributes, 'plate', '');
+	}
+
+	/**
 	 * What to save about the driver's car. The body type is looked up here,
 	 * and anything not in the list is left out.
 	 * @method vehicle

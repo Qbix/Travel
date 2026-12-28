@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Targa",
 		"Make": "Marca dell'auto",
 		"Model": "Modello",
 		"Color": "Colore",

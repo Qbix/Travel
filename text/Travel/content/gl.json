@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Matrícula",
 		"Make": "Marca do coche",
 		"Model": "Modelo",
 		"Color": "Cor",

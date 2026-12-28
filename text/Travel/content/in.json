@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "License plate",
 		"Make": "Merek mobil",
 		"Model": "Model",
 		"Color": "Warna",

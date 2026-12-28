@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Rendszám",
 		"Make": "Autó márkája",
 		"Model": "Modell",
 		"Color": "Szín",

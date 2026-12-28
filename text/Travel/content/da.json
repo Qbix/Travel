@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Nummerplade",
 		"Make": "Bilmærke",
 		"Model": "Model",
 		"Color": "Farve",

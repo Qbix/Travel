@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Biển số xe",
 		"Make": "Hãng xe",
 		"Model": "Dòng xe",
 		"Color": "Màu",

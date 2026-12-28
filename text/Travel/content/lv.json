@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Numura zīme",
 		"Make": "Automašīnas marka",
 		"Model": "Modelis",
 		"Color": "Krāsa",

@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Numbrimärk",
 		"Make": "Automark",
 		"Model": "Mudel",
 		"Color": "Värv",

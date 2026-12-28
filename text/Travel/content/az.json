@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Nömrə nişanı",
 		"Make": "Avtomobil markası",
 		"Model": "Model",
 		"Color": "Rəng",

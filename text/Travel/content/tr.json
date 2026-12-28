@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Plaka",
 		"Make": "Araç markası",
 		"Model": "Model",
 		"Color": "Renk",

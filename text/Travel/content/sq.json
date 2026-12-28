@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Targa",
 		"Make": "Marka e makinës",
 		"Model": "Modeli",
 		"Color": "Ngjyra",

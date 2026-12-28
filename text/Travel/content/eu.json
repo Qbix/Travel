@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Matrikula",
 		"Make": "Autoaren marka",
 		"Model": "Modeloa",
 		"Color": "Kolorea",

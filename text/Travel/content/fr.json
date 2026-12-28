@@ -126,6 +126,7 @@
         }
     },
 	"vehicle": {
+		"Plate": "Plaque d'immatriculation",
 		"Make": "Marque de la voiture",
 		"Model": "Modèle",
 		"Color": "Couleur",

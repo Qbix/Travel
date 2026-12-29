@@ -212,31 +212,35 @@
 					Q.each(slots, function (index, data) {
 						var $row = $("<div class='Travel_trip_row'>")
 							.appendTo(state.$tripsListElement);
-						$("<div>").appendTo($row).tool("Travel/trip/preview", {
-								publisherId: data.publisherId,
-								streamName: data.streamName
-						}).activate();
 						var text = Q.getObject("text.trips", state) || {};
-						var badges = [];
-						if (data.status === 'waiting' || data.status === 'riding' || data.status === 'driver') {
-							badges.push(text.YourRide);
-						} else if (data.status === 'requested') {
-							badges.push(text.Requested);
+						var note = [];
+						var mine = (data.status === 'waiting' || data.status === 'riding' || data.status === 'driver');
+						if (mine) {
+							note.push(text.YourRide);
 						} else if (data.status === 'removed') {
-							badges.push(text.YouWereRemoved);
+							note.push(text.YouWereRemoved);
 						} else if (data.full) {
-							badges.push(text.Full);
+							note.push(text.Full);
 						} else {
-							badges.push(data.autoAccept ? text.AutoAccepts : text.NeedsApproval);
+							if (data.minutes !== null && data.minutes !== undefined) {
+								note.push(text.AddsMinutes.interpolate({minutes: data.minutes}));
+							}
+							if (data.status === 'requested') {
+								note.push(text.Requested);
+							} else {
+								note.push(data.autoAccept ? text.AutoAccepts : text.NeedsApproval);
+							}
 							if (data.fits === false) {
-								badges.push(text.ProbablyTooFar);
-							} else if (data.minutes !== null && data.minutes !== undefined) {
-								badges.push(text.AddsMinutes.interpolate({minutes: data.minutes}));
+								note.push(text.ProbablyTooFar);
 							}
 						}
-						$("<div class='Travel_trip_badges'>")
-							.text(badges.join(' · '))
-							.appendTo($row);
+						$("<div>").appendTo($row).tool("Travel/trip/preview", {
+								publisherId: data.publisherId,
+								streamName: data.streamName,
+								note: note.join('. ') + '.',
+								showPlate: mine,
+								asking: data.asking
+						}).activate();
 						if (data.notAttending) {
 							$("<div class='Travel_trip_notAttending'>")
 								.text(Q.getObject("text.trips.NotAttending", state))

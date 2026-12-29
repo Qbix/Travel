@@ -50,6 +50,10 @@ Q.Tool.define("Travel/trip/requests", function () {
 			var data = response.slots.data;
 			state.data = data;
 			tool.render(data);
+			var box = $(tool.element).closest('.Travel_trip_tool')[0];
+			if (box) {
+				Travel.Trip.showAsking(box.querySelector('.Travel_trip_people') || box, data.asking);
+			}
 			if (data.open && (data.status === 'driver' || data.status === 'requested')) {
 				tool.again();
 			}
@@ -130,47 +134,62 @@ Q.Tool.define("Travel/trip/requests", function () {
 		var $words = $('<span>').appendTo($label);
 		$words.append($('<b>').text(text.autoAccept), $('<small>').text(text.autoAcceptHelp));
 
-		if (!Q.isEmpty(data.requests)) {
-			$('<h3>').text(text.requests).appendTo($el);
-			Q.each(data.requests, function (i, request) {
-				var $row = tool.row(request, $el);
-				var parts = [];
-				if (request.venue) {
-					parts.push(request.venue);
-				}
-				if (request.minutes !== null) {
-					parts.push(text.addsMinutes.interpolate({minutes: request.minutes}));
-				}
-				if (!request.fits) {
-					parts.push(text.tooFar);
-				}
-				$('<small>').text(parts.join(' · ')).appendTo($row.find('.Travel_requests_who'));
-				tool.button(text.accept, $row, function () {
-					tool.send('accept', {userId: request.userId});
-				});
-				tool.button(text.decline, $row, function () {
-					tool.send('decline', {userId: request.userId});
-				}).addClass('Travel_requests_no');
-			});
+		tool.showRequests(data.requests, $el);
+		tool.showRiders(data.riders, $el);
+	},
+
+	showRequests: function (requests, $el) {
+		var tool = this;
+		var text = this.state.text;
+		if (Q.isEmpty(requests)) {
+			return;
 		}
-		if (!Q.isEmpty(data.riders)) {
-			$('<h3>').text(text.riders).appendTo($el);
-			Q.each(data.riders, function (i, rider) {
-				var $row = tool.row(rider, $el);
-				tool.button(text.removeRider, $row, function () {
-					var question = text.removeRiderConfirm.interpolate({name: rider.name.encodeHTML()});
-					Q.confirm(question, function (yes) {
-						if (!yes) {
-							return;
-						}
-						Travel.Trip.leave(state.publisherId, state.streamName, rider.userId,
-							function (err, response) {
-								tool.done(err, response);
-							});
-					}, {ok: text.removeRider, cancel: text.No});
-				}).addClass('Travel_requests_no');
+		$('<h3>').text(text.requests).appendTo($el);
+		Q.each(requests, function (i, request) {
+			var $row = tool.row(request, $el);
+			var parts = [];
+			if (request.venue) {
+				parts.push(request.venue);
+			}
+			if (request.minutes !== null) {
+				parts.push(text.addsMinutes.interpolate({minutes: request.minutes}));
+			}
+			if (!request.fits) {
+				parts.push(text.tooFar);
+			}
+			$('<small>').text(parts.join(' · ')).appendTo($row.find('.Travel_requests_who'));
+			tool.button(text.accept, $row, function () {
+				tool.send('accept', {userId: request.userId});
 			});
+			tool.button(text.decline, $row, function () {
+				tool.send('decline', {userId: request.userId});
+			}).addClass('Travel_requests_no');
+		});
+	},
+
+	showRiders: function (riders, $el) {
+		var tool = this;
+		var state = this.state;
+		var text = state.text;
+		if (Q.isEmpty(riders)) {
+			return;
 		}
+		$('<h3>').text(text.riders).appendTo($el);
+		Q.each(riders, function (i, rider) {
+			var $row = tool.row(rider, $el);
+			tool.button(text.removeRider, $row, function () {
+				var question = text.removeRiderConfirm.interpolate({name: rider.name.encodeHTML()});
+				Q.confirm(question, function (yes) {
+					if (!yes) {
+						return;
+					}
+					Travel.Trip.leave(state.publisherId, state.streamName, rider.userId,
+						function (err, response) {
+							tool.done(err, response);
+						});
+				}, {ok: text.removeRider, cancel: text.No});
+			}).addClass('Travel_requests_no');
+		});
 	},
 
 	row: function (person, $parent) {

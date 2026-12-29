@@ -107,6 +107,8 @@
 			// loading throbber
 			tool.preloader();
 
+			tool.keepAwake(true);
+
 			// draw the tool, see method below
 			tool.refresh();
 		},
@@ -307,7 +309,7 @@
 
 								Places.route.onError.add(function (directions, status) {
 									// speech the error
-									Q.Audio.speak(state.text.navigation.routeError[status]);
+									Q.Travel.say(state.text.navigation.routeError[status]);
 								});
 
 								if (state.mapTool.state.directions) {
@@ -331,7 +333,7 @@
 										}
 									});
 
-									Q.Audio.speak(state.text.navigation.routeRecalculate);
+									Q.Travel.say(state.text.navigation.routeRecalculate);
 									Q.handle(state.onRouteCreated, tool);
 								})
 
@@ -383,6 +385,17 @@
 							});
 						}
 						// Re-center button end
+
+						// Voice switch
+						var $voice = $("div[name=voice]", tool.element);
+						function _voice() {
+							$voice.text(Q.Travel.say.muted() ? '\uD83D\uDD07' : '\uD83D\uDD0A');
+						}
+						_voice();
+						$te.on(Q.Pointer.fastclick, "div[name=voice]", function () {
+							Q.Travel.say.muted(!Q.Travel.say.muted());
+							_voice();
+						});
 
 						// Full screen button
 						if (state.fullScreen) {
@@ -455,10 +468,12 @@
 						// If exists "from" and "to" options generate route
 						if (state.from && state.to) {
 
-							// If exists another route, delete to create a new
-							if (state.mapTool.state.directions) {
+							// the server's route, if we have it; otherwise ask for one
+							state.steps = [];
+							if (state.directions) {
+								state.mapTool.state.directions = state.directions;
+							} else {
 								delete state.mapTool.state.directions;
-								state.steps = [];
 							}
 
 							state.mapTool.state.from = state.from;
@@ -494,35 +509,9 @@
 										state.mapTool.state.directionsRenderer.setPanel($("div[name=menuPath]", tool.element)[0]);
 										$("div[name=menuOpen]", tool.element).show();
 										tool.setIntersections(state.mapTool.state.directions.routes[0].legs);
-										if (state.steps) {
-											// Set the first intersection information to top menu
-											var distanceValue = Q.getObject([0, "distanceValue"], state.steps);
-											if (distanceValue) {
-												if (distanceValue - (distanceValue % 100) < 1000 && distanceValue - (distanceValue % 100) > 0) {
-													state.topMenu.$distance.html(distanceValue - (distanceValue % 100) + ' ' + state.text.navigation.meter);
-												} else {
-													var distanceText = Q.getObject([0, "distanceText"], state.steps);
-													if (distanceText) {
-														state.topMenu.$distance.html(distanceText);
-													}
-												}
-											}
-											var maneuver = Q.url("{{Travel}}/img/turns/straight.png");
-											if (state.steps[1] && state.steps[1].maneuver && state.steps[1].maneuver != '') {
-												maneuver = Q.url("{{Travel}}/img/turns/" + state.steps[1].maneuver + ".png");
-											}
-											state.topMenu.$maneuver.css({
-												"background-image": "url(" + maneuver + ")"
-											});
-											if (state.steps[1] && state.steps[1].instructions && state.steps[1].instructions != '') {
-												state.topMenu.$from.html(state.steps[1].instructions.match(/.+(<b>.+<\/b>)/)[1]);
-											}
-										}
 										Q.handle(state.onRouteCreated, tool);
 									}
 								}, 500)
-
-								Q.Audio.speak(state.text.navigation.routeRecalculate);
 							});
 						}
 
@@ -565,16 +554,12 @@
 						// Make driver's marker move smoother
 						function _transition(coords) {
 							i = 0;
-							var closest = Places.closest({
-								x: coords.latitude,
-								y: coords.longitude
-							}, state.steps);
-							if (!closest) {
-								return false;
-							}
-							deltaLat = (closest.x - state.center.lat) / 100;
-							deltaLng = (closest.y - state.center.lng) / 100;
-							tool.rotate(closest.x, closest.y);
+							var here = {lat: coords.latitude, lng: coords.longitude};
+							var result = tool.guide(here, Q.getObject("mps", state.speed));
+							var point = (result && result.snapped) || here;
+							deltaLat = (point.lat - state.center.lat) / 100;
+							deltaLng = (point.lng - state.center.lng) / 100;
+							tool.rotate(point.lat, point.lng);
 							_moveMarker();
 							// Update bottom panel
 							tool.updatePassengerList();
@@ -587,135 +572,9 @@
 							if (state.compassFollow) tool.recenterMap(true);
 							if (state.driver) state.driver.setPosition(state.center);
 
-							// searching for closest step
-							if (state.steps.length) {
-								var closest = Places.closest({
-									x: state.center.lat,
-									y: state.center.lng
-								}, state.steps)
-
-								if (closest) {
-									// set the index for the actions for 1st point
-									closest.index = (!closest.fraction && closest.index == 1) ? closest.index - 1 : closest.index;
-									// distance between current location and closest step
-									var distance = Places.distance(state.center.lat, state.center.lng, Q.getObject([closest.index, "x"], state.steps), Q.getObject([closest.index, "y"], state.steps));
-									var speed = Q.getObject(["mps"], state.speed);
-
-									// if the next maneuver is far - say the meters/kilometers to next turn
-									if (distance > state.distance.farManeuver &&
-										state.speech.speechFarManeuver &&
-										!state.intersection.arrivedToIntersection &&
-										!state.intersection.goingToIntersection) {
-										var meters = Math.round(distance);
-										var dt = null;
-										var st = Q.getObject([closest.index, "instructions"], state.steps);
-										if (meters < 999 && !(meters % 100) && st) {
-											dt = meters + state.text.navigation.meter;
-										} else if (meters > 999 && !(meters % 1000) && st) {
-											meters = meters / Math.pow(10, meters.toString().length - 1);
-											dt = meters.toFixed(1) + state.text.navigation.kilometr;
-										}
-										if (dt) {
-											state.speech.speechFarManeuver = false;
-											Q.Audio.speak(state.text.navigation.speechFarManeuver.interpolate({
-												distance: dt,
-												maneuver: st
-											}));
-										}
-									}
-
-									// update the meters to intersection at top menu
-									if (!state.intersection.arrivedToIntersection) {
-										var meters = Math.round(distance);
-										// determine is it meter or kilometer
-										if (meters != 0 && meters < 99 && !(meters % 10)) {
-											state.topMenu.$distance.html(meters + ' ' + state.text.navigation.meter);
-										} else if (meters != 0 && meters < 999 && !(meters % 100)) {
-											state.topMenu.$distance.html(meters + ' ' + state.text.navigation.meter);
-										} else if (meters > 999) {
-											meters = meters / Math.pow(10, meters.toString().length - 1);
-											state.topMenu.$distance.html(meters.toFixed(1) + ' ' + state.text.navigation.kilometr);
-										}
-									}
-
-									// speech when approaching the intersection
-									if (speed && (distance / speed) <= state.distance.secondsToSpeech &&
-										!state.intersection.goingToIntersection &&
-										!state.intersection.arrivedToIntersection) {
-										var st = Q.getObject([closest.index, "instructions"], state.steps);
-										if (st) {
-											Q.Audio.speak(st.replace(/<\/?[^>]+(>|$)/g, ""));
-											state.intersection.goingToIntersection = distance;
-										}
-									}
-									if (state.intersection.goingToIntersection) {
-										// waiting to arrive to the intersection
-										if (closest.fraction > 0.9) {
-											state.intersection.goingToIntersection = false;
-											state.intersection.arrivedToIntersection = true;
-										}
-										// driver goes back
-										else if (distance > state.intersection.goingToIntersection) {
-											state.intersection.goingToIntersection = false;
-										}
-										//driver goes back from up to half of the route
-										else {
-											state.intersection.goingToIntersection = distance;
-										}
-									}
-									// actions after turn
-									if (state.intersection.arrivedToIntersection &&
-										!state.intersection.goingToIntersection &&
-										closest.fraction &&
-										closest.fraction < state.distance.afterTurn &&
-										state.steps.length) {
-										// Set the next closest intersection information to top menu
-										var distanceValue = Q.getObject([closest.index - 1, "distanceValue"], state.steps);
-										if (distanceValue) {
-											if (distanceValue - (distanceValue % 100) < 1000 && distanceValue - (distanceValue % 100) > 0) {
-												state.topMenu.$distance.html(distanceValue - (distanceValue % 100) + ' ' + state.text.navigation.meter);
-											} else {
-												var distanceText = Q.getObject([closest.index - 1, "distanceText"], state.steps);
-												if (distanceText) {
-													state.topMenu.$distance.html(distanceText);
-												}
-											}
-										}
-										var maneuver = (state.steps[closest.index].maneuver && state.steps[closest.index].maneuver != '') ? Q.url("{{Travel}}/img/turns/" + state.steps[closest.index].maneuver + ".png") : Q.url("{{Travel}}/img/turns/straight.png")
-										state.topMenu.$maneuver.css({
-											"background-image": "url(" + maneuver + ")"
-										});
-										state.topMenu.$from.html(state.steps[closest.index].instructions.match(/.+(<b>.+<\/b>)/)[1]);
-										for (var j = 0; j < closest.index; j++) {
-											$('tr[data-step-index='+ j +']').remove();
-										}
-										state.speech.speechFarManeuver = true;
-										state.intersection.arrivedToIntersection = false;
-									}
-									if (closest.index == state.steps.length - 1 && closest.fraction == 1) {
-										var distanceValue = Q.getObject([closest.index, "distanceValue"], state.steps);
-										if (distanceValue) {
-											if (distanceValue - (distanceValue % 100) < 1000 && distanceValue - (distanceValue % 100) > 0) {
-												state.topMenu.$distance.html(distanceValue - (distanceValue % 100) + ' ' + state.text.navigation.meter);
-											} else {
-												var distanceText = Q.getObject([closest.index, "distanceText"], state.steps);
-												if (distanceText) {
-													state.topMenu.$distance.html(distanceText);
-												}
-											}
-										}
-										var maneuver = Q.url("{{Travel}}/img/turns/arrive.png");
-										state.topMenu.$maneuver.css({
-											"background-image": "url(" + maneuver + ")"
-										});
-										$('table.adp-directions').remove();
-									}
-								}
-
-								if (i != 100) {
-									i++;
-									setTimeout(_moveMarker, 10);
-								}
+							if (i != 100) {
+								i++;
+								setTimeout(_moveMarker, 10);
 							}
 						};
 
@@ -802,6 +661,47 @@
 						});
 					});
 				};
+			},
+
+			/**
+			 * Keep the screen on while navigating, because a locked phone
+			 * stops following the car and speaking
+			 * @method keepAwake
+			 * @param {Boolean} on
+			 */
+			keepAwake: function (on) {
+				var tool = this;
+				tool.awake = on;
+				// notices move away from the turn instructions, see navigation.css
+				$(document.body).toggleClass('Travel_driving', !!on);
+				if (!tool.onVisible) {
+					// the browser lets go of the lock whenever the page is hidden
+					tool.onVisible = function () {
+						if (tool.awake && document.visibilityState === 'visible') {
+							tool.keepAwake(true);
+						}
+					};
+					document.addEventListener('visibilitychange', tool.onVisible);
+				}
+				if (!on) {
+					document.removeEventListener('visibilitychange', tool.onVisible);
+					tool.onVisible = null;
+					if (tool.wakeLock) {
+						tool.wakeLock.release();
+						tool.wakeLock = null;
+					}
+					return;
+				}
+				if (navigator.wakeLock) {
+					navigator.wakeLock.request('screen').then(function (lock) {
+						if (!tool.awake) {
+							return lock.release();
+						}
+						tool.wakeLock = lock;
+					}).catch(function (e) {
+						console.warn('Travel/navigation: screen may lock: ' + e.message);
+					});
+				}
 			},
 
 			/**
@@ -1170,12 +1070,12 @@
 			 * @param {Array} legs of route
 			 */
 			setIntersections: function (legs) {
-				var state = this.state;
+				var tool = this;
+				var state = tool.state;
 				state.steps = [];
 				for (var i = 0; i < legs.length; i++) {
 					var steps = legs[i].steps;
 					for (var j = 0; j < steps.length; j++) {
-						var nextSegment = steps[j].path;
 						state.steps.push({
 							x: steps[j].start_location.lat(),
 							y: steps[j].start_location.lng(),
@@ -1188,6 +1088,88 @@
 						});
 					}
 				}
+				state.said = state.said || {};
+				var pickups = Q.getObject("mapTool.state.directions.routes.0.pickups", state);
+				Q.addScript("{{Travel}}/js/guidance.js", function () {
+					var previous = state.guidance;
+					state.guidance = new Q.Travel.Guidance(legs, {
+						pickups: pickups,
+						said: state.said
+					});
+					// say so only if the road ahead actually changed, not on first load;
+					// trip.js announces the change after a pickup
+					var count = function (g) {
+						return g.events.filter(function (e) { return e.type === 'pickup'; }).length;
+					};
+					if (previous && count(previous) === count(state.guidance)
+					&& Math.abs(previous.total - previous.along - state.guidance.total) > 150) {
+						Q.Travel.say(state.text.navigation.routeRecalculate);
+					}
+					tool.guide(state.center, 0);
+				});
+			},
+
+			/**
+			 * Say and show what comes next
+			 * @method guide
+			 * @param {Object} position {lat, lng}
+			 * @param {Number} [speed] meters per second
+			 * @return {Object|null} see Q.Travel.Guidance update
+			 */
+			guide: function (position, speed) {
+				var tool = this;
+				var state = tool.state;
+				var result = state.guidance && position
+					&& state.guidance.update(position, speed);
+				if (!result) {
+					return null;
+				}
+				var text = state.text.navigation;
+				var imperial = /-(US|GB|LR|MM)$/.test(navigator.language || 'en-US');
+				var Guidance = Q.Travel.Guidance;
+				Q.each(result.say, function (i, s) {
+					var e = s.event;
+					var key = (s.stage === 'soon') ? 'soon' : 'here';
+					var distance = Guidance.format(s.distance, imperial, true);
+					if (e.type === 'turn') {
+						return Q.Travel.say(key === 'soon'
+							? text.speechFarManeuver.interpolate({distance: distance, maneuver: e.text.charAt(0).toLocaleLowerCase() + e.text.slice(1)})
+							: e.text, {urgent: key === 'here'});
+					}
+					if (e.type === 'destination') {
+						return Q.Travel.say(text[key + 'Destination'].interpolate({distance: distance}));
+					}
+					Q.Streams.Avatar.get(e.userId, function (err, avatar) {
+						var name = avatar ? avatar.displayName({short: true}) : '';
+						Q.Travel.say(text[key + 'Pickup'].interpolate({distance: distance, name: name}), {
+							urgent: key === 'here'
+						});
+					});
+				});
+				var next = result.next;
+				if (!next && state.topMenu && state.guidance.said.destination === 2) {
+					state.topMenu.$distance.text('');
+					state.topMenu.$from.text(text.hereDestination);
+				}
+				if (next && state.topMenu) {
+					var maneuver = next.maneuver || 'straight';
+					var images = /^(arrive|straight|turn-(left|right)|turn-(sharp|slight)-(left|right)|uturn-(left|right)|ramp-(left|right)|fork-(left|right)|keep-(left|right)|merge|roundabout-(left|right))$/;
+					state.topMenu.$maneuver.css('background-image', 'url('
+						+ Q.url("{{Travel}}/img/turns/" + (images.test(maneuver) ? maneuver : 'straight') + ".png") + ')');
+					state.topMenu.$distance.text(Guidance.format(next.distance, imperial));
+					var label = (next.type === 'turn') ? next.text
+						: text[next.type === 'pickup' ? 'pickupAhead' : 'destinationAhead'];
+					if (next.type === 'pickup') {
+						Q.Streams.Avatar.get(next.userId, function (err, avatar) {
+							state.topMenu.$from.text(label.interpolate({
+								name: avatar ? avatar.displayName({short: true}) : ''
+							}));
+						});
+					} else {
+						state.topMenu.$from.text(label);
+					}
+				}
+				return result;
 			},
 
 			/**
@@ -1475,7 +1457,8 @@
 					var tool = this;
 					var state = this.state;
 
-					Q.Audio.stopSpeaking();
+					Q.Travel.stopSaying();
+					tool.keepAwake(false);
 					navigator.geolocation.clearWatch(state.intervalIds.geoLocationWatchId);
 
 					// stop all intervals in tool
@@ -1548,6 +1531,7 @@
 		+ '  </div>'
 		+ '</div>'
 		+ '{{/if}}'
+		+ '<div class="Travel_navigation_voice" name="voice"></div>'
 		+ '{{#if fullScreen}}'
 		+ '<div class="Travel_navigation_fullScreen" data-fullscreen="on" name="fullScreen"></div>'
 		+ '{{/if}}'

@@ -860,6 +860,60 @@ class Travel_Trip extends Base_Travel_Trip
 	}
 
 	/**
+	 * Remind drivers who haven't started yet that it's nearly time to leave,
+	 * at the minutes in Travel/Trip/leaving/minutes. Called by cron every minute.
+	 * @method remindLeaving
+	 * @static
+	 * @return {integer} how many reminders were sent
+	 */
+	static function remindLeaving()
+	{
+		$limits = (array)Q_Config::get('Travel', 'Trip', 'leaving', 'minutes', array(10, 5));
+		$rows = Streams_Stream::select()->where(array(
+			'type' => 'Travel/trip',
+			'closedTime' => null
+		))->ignoreCache()->fetchDbRows();
+		$count = 0;
+		foreach ($rows as $row) {
+			$attributes = json_decode($row->attributes ? $row->attributes : '{}', true);
+			$startTime = (int)Q::ifset($attributes, 'startTime', 0);
+			$left = $startTime - time();
+			$state = Q::ifset($attributes, 'state', 'new');
+			if (in_array($state, array('started', 'ended'))
+			or $left <= 0 or $left > max($limits) * 60) {
+				continue;
+			}
+			$minutes = (int)ceil($left / 60);
+			$trip = Streams_Stream::fetch($row->publisherId, $row->publisherId, $row->name,
+				'*', array('refetch' => true));
+			$count += Travel_Request::locked($trip, function ($trip) use ($limits, $minutes, $startTime) {
+				$participant = self::participant($trip, $trip->publisherId);
+				// each reminder is sent once per trip
+				$sent = (array)$participant->getExtra('leavingSent', array());
+				$due = array();
+				foreach ($limits as $limit) {
+					if ($minutes <= $limit and empty($sent[$limit])) {
+						$due[] = $limit;
+					}
+				}
+				if (!$due) {
+					return 0;
+				}
+				foreach ($due as $limit) {
+					$sent[$limit] = $startTime;
+				}
+				$participant->setExtra('leavingSent', $sent);
+				$participant->save();
+				// posted as the community, since authors aren't told of their own messages
+				self::notify($trip, $trip->publisherId, Users::communityId(),
+					'Travel/trip/leaving', compact('minutes'));
+				return 1;
+			});
+		}
+		return $count;
+	}
+
+	/**
 	 * Tell one person something on their own stream, on behalf of another
 	 * @method notify
 	 * @static

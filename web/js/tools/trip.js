@@ -171,6 +171,13 @@
 				});
 
 				// Start Driving button handler
+				$te.on(Q.Pointer.fastclick, "button[name=googleMaps], button[name=appleMaps]", function () {
+					var links = state.tripStream && Travel.mapLinks(state.tripStream.fields.directions);
+					if (links) {
+						window.open(links[this.getAttribute('name') === 'appleMaps' ? 'apple' : 'google'], '_blank');
+					}
+				});
+
 				$te.on(Q.Pointer.fastclick, "button[name=startDriving]", function () {
 					var $this = $(this);
 
@@ -197,6 +204,9 @@
 								tilt: 45,
 								from: tool.map.state.from,
 								to: tool.map.state.to,
+								// the stream's copy: the map's has already been turned into Google objects
+								directions: state.tripStream.fields.directions
+									&& JSON.parse(state.tripStream.fields.directions),
 								avatars: (tool.map.markers) ? tool.map.markers : null
 							}).activate(function(){
 
@@ -623,10 +633,10 @@
 														map.state.directionsRenderer.setPanel(navigation.$('.Travel_navigation_menu_path')[0]);
 														navigation.$('.Travel_navigation_menu_open').show();
 														if (state.userPickedUp) {
-															Q.Audio.speak(state.text.navigation.nextRoute);
+															Q.Travel.say(state.text.navigation.nextRoute);
 															state.userPickedUp = false;
 														} else {
-															Q.Audio.speak(state.text.navigation.routeRecalculate);
+															Q.Travel.say(state.text.navigation.routeRecalculate);
 														}
 													} else if (loadingSeconds == 10){
 														clearInterval(Q.getObject("intervalIds.loading", state));
@@ -707,7 +717,7 @@
 										if (navigation && navigation.state.fullScreen && navigation.state.fullScreen.toggled) {
 											Streams.Avatar.get(userId, function (err, avatar) {
 												if (err) return;
-												Q.Audio.speak(state.text.navigation.messages.pickuplocationChange.interpolate({userName: avatar.displayName()}));
+												Q.Travel.say(state.text.navigation.messages.pickuplocationChange.interpolate({userName: avatar.displayName()}));
 											});
 										}
 
@@ -719,13 +729,12 @@
 								Travel.Trip.onChatMessage.set(function (message) {
 									// navigation not activated
 									if(!navigation) return;
-									// full-screen option is missing
-									if(!navigation.state.fullScreen) return;
-
-									if(navigation.state.fullScreen.toggled) {
+									// read it to the driver, also while the navigator is minimized
+									if (state.isDriver && state.tripState !== 'ended') {
 										Streams.Avatar.get(message.byUserId, function (err, avatar) {
-											if (err) return;
-											Q.Audio.speak(avatar.displayName() + state.text.navigation.messages.said + message.content, {gender: avatar.gender});
+											if (err || message.byUserId === state.currentUserId) return;
+											Q.Travel.say(avatar.displayName({short: true}) + ' ' + state.text.navigation.messages.said
+												+ ' ' + message.content, {gender: avatar.gender});
 										});
 									}
 								}, tool);
@@ -740,7 +749,7 @@
 									if (navigation && navigation.state.fullScreen && navigation.state.fullScreen.toggled) {
 										Streams.Avatar.get(message.byUserId, function (err, avatar) {
 											if (err) return;
-											Q.Audio.speak(state.text.navigation.messages.canceledTrip.interpolate({userName: avatar.displayName()}));
+											Q.Travel.say(state.text.navigation.messages.canceledTrip.interpolate({userName: avatar.displayName()}));
 										});
 									}
 
@@ -789,6 +798,10 @@
 									if(newState === "riding"){
 										// hide appropriate pickedup button
 										$("button[name=pickedUp][data-userId=" + byUserId + "]", tool.element).hide();
+										// and its copy on the navigator
+										if (state.navigation) {
+											$("button[name=pickedUp]", state.navigation.element).remove();
+										}
 
 										// hide passenger avatar
 										if(!state.showWhenRiding){
@@ -842,10 +855,18 @@
 									}
 
 									if(state.navigation && state.navigation.state.fullScreen.toggled){
-										if(!$("button[name=pickedUp]", navigation.element).length){
+										$("button[name=pickedUp]", navigation.element).remove();
+										{
 											var flashCounter = 0;
-											$("button[name=pickedUp]", tool.element).clone().appendTo(navigation.element);
-											var $puNav = $("button[name=pickedUp]", navigation.element);
+											var $puNav = $('<button class="Q_button" name="pickedUp">')
+											.html(state.isDriver
+												? state.text.trip.pickUpName.interpolate({name: instructions.passengerName})
+												: state.text.trip.pickedUp)
+											.on(Q.Pointer.fastclick, function () {
+												Travel.Trip.state(state.publisherId, state.streamName, instructions.passengerId, "riding");
+												$(this).remove();
+											})
+											.appendTo(navigation.element);
 											state.intervalIds['flashText'] = setInterval(function () {
 												$puNav.toggleClass('flashText');
 												if (flashCounter++ >= 5) {
@@ -867,7 +888,7 @@
 										.on(Q.Pointer.fastclick, function(){
 											var $this = $(this);
 
-											stream.state(instructions.passengerId, "riding");
+											Travel.Trip.state(state.publisherId, state.streamName, instructions.passengerId, "riding");
 
 											$this.hide();
 										});
@@ -1697,6 +1718,11 @@
 		+ '	<button class="Q_button" name="pickedUp">{{trip.pickUpName}}</button>'
 		+ '	<button class="Q_button" name="tripComplete">{{trip.tripComplete}}</button>'
 		+ '	<button class="Q_button" name="tripCancel">{{trip.driverDiscontinue}}</button>'
+		+ '	<div class="Travel_trip_maps">'
+		+ '		<button class="Q_button" name="googleMaps">{{trip.googleMaps}}</button>'
+		+ '		<button class="Q_button" name="appleMaps">{{trip.appleMaps}}</button>'
+		+ '		<div class="Travel_trip_maps_note">{{trip.externalMapsNote}}</div>'
+		+ '	</div>'
 		//+ '	<button class="Q_button" name="test" style="display: block">Test</button>'
 		+ '{{/if}}'
 		+ '{{#if passenger}}'

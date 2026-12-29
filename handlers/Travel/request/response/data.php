@@ -25,8 +25,16 @@ function Travel_request_response_data($params)
 	$result = array(
 		'status' => Travel_Request::status($trip, $userId),
 		'autoAccept' => (bool)$trip->getAttribute('autoAccept'),
-		'open' => !$over
+		'open' => !$over,
+		// whose faces to show faded: only those in the ride see who is asking
+		'asking' => array()
 	);
+	$status = $result['status'];
+	if (!$over and in_array($status, array('driver', 'waiting', 'riding'))) {
+		$result['asking'] = array_keys(Travel_Request::pending($trip));
+	} else if ($status === 'requested') {
+		$result['asking'] = array($userId);
+	}
 	if ($userId !== $trip->publisherId) {
 		return $result;
 	}

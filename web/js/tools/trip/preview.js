@@ -63,6 +63,9 @@
 			publisherId: null,
 			streamName: null,
 			hideIfMaxParticipants: true,
+			note: '', // shown above the participants, with the car
+			showPlate: false, // only the driver and riders may see it
+			asking: [], // ids of people waiting for approval, shown faded
 			onInvoke: new Q.Event(),
 			templates: {
 				view: {
@@ -133,6 +136,7 @@
 						title: '<span>' + stream.fields.title.replace(":", ':</span>'),
 						participantsTool: participantsTool,
 						carTool: carTool,
+						note: state.note,
 						label: label,
 						"Q/timestamp": {
 							time: showEndTime ? endTime : startTime
@@ -143,9 +147,38 @@
 						fields,
 						function (err, html) {
 							if (err) return;
-							$te.html(html).activate()
+							$te.html(html).activate(function () {
+								tool.decorate();
+							});
 						}
 					);
+				});
+			},
+			/**
+			 * Add what's only known to this viewer: the plate, and who is asking to join
+			 * @method decorate
+			 */
+			decorate: function () {
+				var tool = this;
+				var state = tool.state;
+				Travel.Trip.showAsking(tool.element, state.asking);
+				var car = tool.element.querySelector('.Travel_car_preview_tool');
+				if (!state.showPlate || !car) {
+					return;
+				}
+				Q.req('Travel/plate', 'data', function (err, response) {
+					if (Q.firstErrorMessage(err, response && response.errors)) {
+						return;
+					}
+					var plate = response.slots.data.plate;
+					var preview = car.Q && car.Q('Travel/car/preview');
+					if (plate && preview) {
+						preview.state.plate = plate;
+						preview.refresh();
+					}
+				}, {
+					method: 'get',
+					fields: {publisherId: state.publisherId, streamName: state.streamName}
 				});
 			},
 			getStream: function(callback){
@@ -173,10 +206,12 @@
 		+   '{{{tool "Q/timestamp" capitalized=true}}}'
 		+ '</div>'
 		+ '</div>'
-		+ '<div class="Travel_trip_people">'
-		+   '{{{participantsTool}}}'
-		+   '<div class="Travel_trip_car">{{{carTool}}}</div>'
+		// the car and terms belong to this ride, so they sit under its title
+		+ '<div class="Travel_trip_ride">'
+		+   '{{{carTool}}}'
+		+   '{{#if note}}<div class="Travel_trip_note">{{note}}</div>{{/if}}'
 		+ '</div>'
+		+ '{{{participantsTool}}}'
 	);
 
 })(Q, Q.jQuery, window);

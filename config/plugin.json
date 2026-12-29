@@ -110,6 +110,7 @@
 			},
 			"Calendars/reminders": {
 				"messages": {
+					"Travel/trip/leaving": {"skipAuthor": true, "subject": "{{{call \"message.subject\" language avatar}}}"},
 					"Travel/trip/approaching": {"skipAuthor": true, "subject": "{{{call \"message.subject\" language avatar}}}"},
 					"Travel/trip/arriving": {"skipAuthor": true, "subject": "{{{call \"message.subject\" language avatar}}}"},
 					"Travel/trip/request": {"skipAuthor": true, "subject": "{{{call \"message.subject\" language avatar}}}"},
@@ -144,6 +145,7 @@
 			"cacheSeconds": 604800
 		},
 		"Trip": {
+			"leaving": {"minutes": [10, 5]}, /* remind the driver this long before departure */
 			"arriveTime": 7200, /* default arrive time in seconds = current time + 2 hours */
 			"departTime": 900, /* default depart time in seconds = current time + 15 minutes */
 			"distances": {

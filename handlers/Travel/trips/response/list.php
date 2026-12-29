@@ -66,7 +66,15 @@ function Travel_trips_response_list($params)
 		$minutes[] = $estimate ? $estimate['minutes'] : PHP_INT_MAX;
 		$distances[] = $distance;
 
+		$asking = array();
+		if (in_array($status, array('driver', 'waiting', 'riding'))) {
+			$asking = array_keys(Travel_Request::pending($stream));
+		} else if ($status === 'requested') {
+			$asking = array($userId);
+		}
+
 		$res[] = array(
+			"asking" => $asking,
 			"publisherId" => $fromPublisherId,
 			"streamName" => $fromStreamName,
 			"distance" => is_finite($distance) ? $distance : null,

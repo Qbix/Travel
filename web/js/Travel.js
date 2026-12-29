@@ -877,6 +877,149 @@ Q.Tool.define({
 	}
 
 	/**
+	 * Speak to someone who is driving. Sentences wait their turn instead of
+	 * cutting each other off, and turns go ahead of chat messages.
+	 * This speaks even where the app keeps Q.Audio.speak quiet elsewhere.
+	 * @method say
+	 * @static
+	 * @param {String} text
+	 * @param {Object} [options]
+	 * @param {Boolean} [options.urgent=false] say it next, ahead of the rest
+	 * @param {String} [options.gender]
+	 */
+	/**
+	 * Links that open the rest of a route, with its stops, in Google Maps or Apple Maps,
+	 * starting from wherever the phone is
+	 * @method mapLinks
+	 * @static
+	 * @param {Object|String} directions The trip stream's "directions"
+	 * @return {Object|null} {google, apple, stops, googleStops}
+	 */
+	Q.Travel.mapLinks = function (directions) {
+		if (typeof directions === 'string') {
+			try { directions = JSON.parse(directions); } catch (e) { return null; }
+		}
+		var stops = [];
+		Q.each(Q.getObject('routes.0.legs', directions), function (i, leg) {
+			var p = leg.end_location;
+			if (p) {
+				stops.push((+(typeof p.lat === 'function' ? p.lat() : p.lat)).toFixed(6)
+					+ ',' + (+(typeof p.lng === 'function' ? p.lng() : p.lng)).toFixed(6));
+			}
+		});
+		if (!stops.length) {
+			return null;
+		}
+		// Google takes at most 3 waypoints in a phone browser, so link to the next 4 stops
+		var next = stops.slice(0, 4);
+		var google = 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='
+			+ encodeURIComponent(next[next.length - 1])
+			+ (next.length > 1 ? '&waypoints=' + next.slice(0, -1).map(encodeURIComponent).join('%7C') : '');
+		var apple = 'https://maps.apple.com/directions?'
+			+ stops.slice(0, -1).map(function (s) { return 'waypoint=' + encodeURIComponent(s) + '&'; }).join('')
+			+ 'destination=' + encodeURIComponent(stops[stops.length - 1])
+			+ '&mode=driving';
+		return {google: google, apple: apple, stops: stops.length, googleStops: next.length};
+	};
+
+	Q.Travel.say = function (text, options) {
+		options = options || {};
+		if (!text || Q.Travel.say.muted()) {
+			return;
+		}
+		_sayQueue[options.urgent ? 'unshift' : 'push']({text: text, options: options});
+		_sayNext();
+	};
+	Q.Travel.say.muted = function (muted) {
+		try {
+			if (muted !== undefined) {
+				localStorage.setItem('Travel/say/muted', muted ? '1' : '');
+				if (muted) {
+					Q.Travel.stopSaying();
+				}
+			}
+			return !!localStorage.getItem('Travel/say/muted');
+		} catch (e) {
+			return false;
+		}
+	};
+	Q.Travel.stopSaying = function () {
+		_sayQueue.length = 0;
+		_saying = null;
+		window.speechSynthesis && window.speechSynthesis.cancel();
+	};
+	var _sayQueue = [], _saying = null;
+	function _sayNext() {
+		if (_saying || !_sayQueue.length) {
+			return;
+		}
+		var item = _saying = _sayQueue.shift();
+		function done() {
+			if (_saying === item) {
+				clearTimeout(item.timeout);
+				_saying = null;
+				_sayNext();
+			}
+		}
+		var language = Q.Text.languageLocale || 'en';
+		var regions = {en: 'en-US', ru: 'ru-RU', he: 'he-IL', es: 'es-ES', fr: 'fr-FR'};
+		var o = {
+			mute: false,
+			locale: language.indexOf('-') > 0 ? language : (regions[language] || language),
+			onEnd: done
+		};
+		if (item.options.gender) {
+			o.gender = item.options.gender;
+		}
+		// not every browser reports the end, so don't wait for it forever
+		item.timeout = setTimeout(done, 2000 + item.text.length * 90);
+		Q.Audio.speak(item.text, o);
+	}
+
+	/**
+	 * Show people who asked for a seat at the end of the participants, faded.
+	 * They aren't participants, so they take no seat until approved.
+	 * @method showAsking
+	 * @static
+	 * @param {Element} element Contains a Streams/participants tool
+	 * @param {Array} userIds
+	 */
+	Q.Travel.Trip.showAsking = function (element, userIds) {
+		userIds = userIds || [];
+		var key = userIds.join(' ');
+		var tries = 0;
+		clearInterval(element.Travel_asking);
+		element.Travel_asking = setInterval(function () {
+			var $list = $(element).find('.Streams_participants_avatars').first();
+			if (!$list.length || !$list.children().length) {
+				if (++tries > 30) {
+					clearInterval(element.Travel_asking);
+				}
+				return;
+			}
+			clearInterval(element.Travel_asking);
+			var $old = $list.children('.Travel_asking');
+			if ($old.map(function () {
+				return this.getAttribute('data-userId');
+			}).get().join(' ') === key) {
+				return $list.append($old);
+			}
+			$old.each(function () {
+				Q.Tool.remove(this, true, true);
+			});
+			Q.each(userIds, function (i, userId) {
+				$('<span class="Travel_asking">').attr('data-userId', userId)
+					.appendTo($list)
+					.tool('Users/avatar', {userId: userId, icon: 40, short: true}, Q.normalize(userId) + '_asking')
+					.activate();
+			});
+			// each takes the place of an empty seat on screen
+			var $blanks = $(element).find('.Streams_participants_blanks').children();
+			$blanks.show().slice(0, userIds.length).hide();
+		}, 300);
+	};
+
+	/**
 	 * Tell people what's happening with their ride while the app is open.
 	 * Emails and push notifications are only sent when it isn't.
 	 */
@@ -884,6 +1027,7 @@ Q.Tool.define({
 		'Calendars/reminders': {
 			// "arriving" already has a notice, in the plugin config
 			'Travel/trip/approaching': 'Approaching',
+			'Travel/trip/leaving': 'Leaving',
 			// asking for a seat, and the answers
 			'Travel/trip/request': 'Request',
 			'Travel/trip/accepted': 'Accepted',
@@ -894,7 +1038,8 @@ Q.Tool.define({
 		'Travel/trip': {
 			'Travel/trip/started': 'Started',
 			'Travel/trip/discontinued': 'Discontinued',
-			'Travel/trip/user/state': 'LeftRide'
+			'Travel/trip/user/state': 'LeftRide',
+			'Streams/chat/message': 'Chat'
 		}
 	};
 	Q.each(_rideNotices, function (streamType, types) {
@@ -909,6 +1054,14 @@ Q.Tool.define({
 				if (messageType === 'Travel/trip/user/state'
 				&& (message.getInstruction('state') !== 'canceled'
 				|| message.publisherId !== Q.plugins.Users.loggedInUserId())) {
+					return;
+				}
+				// no need to announce what is already on screen
+				if (messageType === 'Streams/chat/message'
+				&& $('.Streams_chat_tool:visible').filter(function () {
+					var chat = Q.Tool.from(this, 'Streams/chat');
+					return chat && chat.state.streamName === message.streamName;
+				}).length) {
 					return;
 				}
 				// a page still open on the trip hears it even after they've left
@@ -935,9 +1088,11 @@ Q.Tool.define({
 							content: template.interpolate({
 								name: String(name || '').encodeHTML(),
 								passenger: String(name || '').encodeHTML(),
-								minutes: parseInt(message.getInstruction('minutes')) || ''
+								minutes: parseInt(message.getInstruction('minutes')) || '',
+								content: String(message.content || '').substr(0, 100).encodeHTML()
 							}),
-							timeout: 30,
+							// while driving, chat is read out, so it needn't linger
+							timeout: $(document.body).hasClass('Travel_driving') ? 8 : 30,
 							handler: function () {
 								url && Q.handle(url);
 							}

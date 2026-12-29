@@ -222,6 +222,8 @@
 				Q.each(waitingAvatars, function(){
 					$parentBox.append(this);
 				});
+				// those waiting for approval stay last
+				$parentBox.append($parentBox.children('.Travel_asking'));
 			},
 			/**
 			 * Get trip stream and launch callback with this stream as context

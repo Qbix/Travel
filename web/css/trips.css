@@ -553,3 +553,5 @@ table.Travel_trips_loc {
 .Travel_trips_related .Travel_trip_row .Travel_trip_badges { margin: 6px 0 0; text-align: center; }
 .Travel_trips_vehicles .Travel_trips_car.Q_selected { color: #222; background: #eef4ff; }
 .Travel_trips_vehicle select, .Travel_trips_vehicle input[type=text] { max-width: 100%; }
+
+.Travel_trips_related .Travel_trip_row .Travel_trip_preview_tool .Travel_trip_ride { min-height: 46px; }

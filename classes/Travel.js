@@ -65,6 +65,7 @@ function _define(type, key) {
 
 _define('Travel/trip/started', 'Started');
 _define('Travel/trip/approaching', 'Approaching');
+_define('Travel/trip/leaving', 'Leaving');
 _define('Travel/trip/arriving', 'Arriving');
 _define('Travel/trip/pickup', 'PickedUp');
 _define('Travel/trip/completed', 'Completed');

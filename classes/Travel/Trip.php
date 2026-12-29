@@ -636,6 +636,7 @@ class Travel_Trip extends Base_Travel_Trip
 	}
 	/**
 	 * Whether someone is attending an event: its publisher, or someone going
+	 * who the host hasn't rejected
 	 * @method isAttending
 	 * @static
 	 * @param {Streams_Stream} $event The event stream
@@ -651,7 +652,9 @@ class Travel_Trip extends Base_Travel_Trip
 		$participant->publisherId = $event->publisherId;
 		$participant->streamName = $event->name;
 		$participant->userId = $userId;
-		return $participant->retrieve() and $participant->getExtra('going') === 'yes';
+		return $participant->retrieve()
+			and $participant->getExtra('going') === 'yes'
+			and !$participant->testRoles('rejected');
 	}
 	/**
 	 * Fetch an event, making sure the user may manage the rides to it

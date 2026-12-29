@@ -75,18 +75,23 @@ function Travel_trip_post($params)
 		$title = "Ride from: ".$r["from"]["venue"];
 	}
 
-	// Attaching a trip to an event needs permission on the event, which people get
-	// by attending, unless the host lets anyone who can see the event offer rides.
+	// People who are going may offer rides to the event, and so may anyone who can
+	// see it, if the host allows that. Attending normally also grants permission to
+	// relate to the event, but an RSVP can be left without the role which carries it.
 	// Check before creating anything, so no orphan trip is left behind.
 	$options = array();
+	$notAttending = false;
 	if (!empty($r['relateTo']['publisherId']) and !empty($r['relateTo']['streamName'])) {
 		$category = Streams_Stream::fetch(
 			$user->id, $r['relateTo']['publisherId'], $r['relateTo']['streamName'], true
 		);
 		if (!$category->testWriteLevel('relate')) {
-			if (!$category->getAttribute('Travel/anyoneCanOffer')
-			or !$category->testReadLevel('content')) {
-				throw new Travel_Exception_NotAttending();
+			if (!Travel_Trip::isAttending($category, $user->id)) {
+				if (!$category->getAttribute('Travel/anyoneCanOffer')
+				or !$category->testReadLevel('content')) {
+					throw new Travel_Exception_NotAttending();
+				}
+				$notAttending = true;
 			}
 			$options['skipAccess'] = true;
 		}
@@ -117,7 +122,7 @@ function Travel_trip_post($params)
 	}
 
 	// a ride from someone who isn't attending doesn't repeat with the event
-	if (!empty($options['skipAccess'])) {
+	if ($notAttending) {
 		$fields['recurringInfo'] = null;
 	}
 

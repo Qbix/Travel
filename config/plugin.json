@@ -2,7 +2,7 @@
 	"Q": {
 		"pluginInfo": {
 			"Travel": {
-				"version": "0.4.1",
+				"version": "0.5",
 				"compatible": "0.3",
 				"requires": {"Places": "1.0"},
 				"permissions": [],
@@ -13,7 +13,8 @@
 			"Q/responseExtras": ["Travel/before/Q_responseExtras"]
 		},
 		"handlersAfterEvent": {
-			"Streams/create/Travel/trip": ["Travel/after/Streams_create_Travel_trip"]
+			"Streams/create/Travel/trip": ["Travel/after/Streams_create_Travel_trip"],
+			"Streams/Stream/exportArray": ["Travel/after/Streams_Stream_exportArray"]
 		},
 		"web": {
 			"requireValidNonce": ["Travel"]
@@ -34,6 +35,14 @@
 				"defaults": {
 					"icon": "{{Travel}}/img/icons/Travel/trip",
 					"title": "Ride requests"
+				}
+			},
+			"Travel/vehicle": {
+				"create": false,
+				"edit": true,
+				"defaults": {
+					"icon": "{{Travel}}/img/icons/Travel/trip",
+					"title": "Vehicle"
 				}
 			},
 			"Travel/plate": {
@@ -129,6 +138,11 @@
 		}
 	},
 	"Travel": {
+		"parking": {
+			"url": "https://overpass-api.de/api/interpreter", /* OpenStreetMap data */
+			"meters": 800, /* how far from the event to look */
+			"cacheSeconds": 604800
+		},
 		"Trip": {
 			"arriveTime": 7200, /* default arrive time in seconds = current time + 2 hours */
 			"departTime": 900, /* default depart time in seconds = current time + 15 minutes */
@@ -147,6 +161,9 @@
 				"traffic": false, /* use current traffic once driving (billed at a higher rate) */
 				"apis": ["routes", "directions"], /* which Google APIs to try, in order */
 				"retryDisabledSeconds": 3600 /* how long to skip one that isn't enabled */
+			},
+			"offers": {
+				"trimMeters": 500 /* how much of the home end of a route others do not see */
 			},
 			"approaching": {
 				"minutes": [10, 5], /* tell a passenger when the driver is about this far */

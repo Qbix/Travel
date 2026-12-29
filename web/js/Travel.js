@@ -15,7 +15,24 @@
 
 	Q.text.Travel = {};
 
-	Q.Tool.define({
+	/**
+ * The text about offered rides. Falls back to English where it isn't translated.
+ * @method offersText
+ * @static
+ * @param {Function} callback receives all of Travel/content, and its "offers" part
+ */
+Travel.offersText = function (callback) {
+	Q.Text.get('Travel/content', function (err, content) {
+		if (content && content.offers) {
+			return callback(content, content.offers);
+		}
+		Q.Text.get('Travel/content', function (err, english) {
+			callback(content, english.offers);
+		}, {language: 'en'});
+	});
+};
+
+Q.Tool.define({
 		"Travel/trips": "{{Travel}}/js/tools/trips.js",
 		"Travel/trip": "{{Travel}}/js/tools/trip.js",
 		"Travel/trip/preview": "{{Travel}}/js/tools/trip/preview.js",
@@ -24,7 +41,8 @@
 		"Travel/participants": "{{Travel}}/js/tools/travel/participants.js",
 		"Travel/map": "{{Travel}}/js/tools/map.js",
 		"Travel/car/preview": "{{Travel}}/js/tools/car/preview.js",
-		"Travel/navigation": "{{Travel}}/js/tools/navigation.js"
+		"Travel/navigation": "{{Travel}}/js/tools/navigation.js",
+		"Travel/offers": "{{Travel}}/js/tools/offers.js"
 	});
 
 	/**
@@ -865,11 +883,18 @@
 	var _rideNotices = {
 		'Calendars/reminders': {
 			// "arriving" already has a notice, in the plugin config
-			'Travel/trip/approaching': 'Approaching'
+			'Travel/trip/approaching': 'Approaching',
+			// asking for a seat, and the answers
+			'Travel/trip/request': 'Request',
+			'Travel/trip/accepted': 'Accepted',
+			'Travel/trip/declined': 'Declined',
+			'Travel/trip/withdrawn': 'Withdrawn',
+			'Travel/trip/removed': 'Removed'
 		},
 		'Travel/trip': {
 			'Travel/trip/started': 'Started',
-			'Travel/trip/discontinued': 'Discontinued'
+			'Travel/trip/discontinued': 'Discontinued',
+			'Travel/trip/user/state': 'LeftRide'
 		}
 	};
 	Q.each(_rideNotices, function (streamType, types) {
@@ -878,6 +903,12 @@
 				// not the driver's own actions, and not old news
 				if (message.byUserId === Q.plugins.Users.loggedInUserId()
 				|| Date.now() - new Date(message.sentTime.replace(' ', 'T')).getTime() > 3600000) {
+					return;
+				}
+				// only the driver needs to hear that someone left
+				if (messageType === 'Travel/trip/user/state'
+				&& (message.getInstruction('state') !== 'canceled'
+				|| message.publisherId !== Q.plugins.Users.loggedInUserId())) {
 					return;
 				}
 				// a page still open on the trip hears it even after they've left
@@ -891,18 +922,19 @@
 						return;
 					}
 					var url = message.getInstruction('url');
-					var name = message.getInstruction('driverName');
-					if (name) {
-						return _show(name);
-					}
+					// whom the notice is about is whoever caused it, named
+					// the way the person reading it is allowed to see them
 					Q.plugins.Streams.Avatar.get(message.byUserId, function (err, avatar) {
-						_show(!err && avatar && avatar.displayName({short: true}));
+						var name = !err && avatar && avatar.displayName({short: true});
+						_show(name || message.getInstruction('passengerName')
+							|| message.getInstruction('driverName'));
 					});
 					function _show(name) {
 						Q.Notices.add({
-							key: ['Travel', message.publisherId, message.streamName, messageType].join(' '),
+							key: ['Travel', message.publisherId, message.streamName, messageType, message.ordinal].join(' '),
 							content: template.interpolate({
 								name: String(name || '').encodeHTML(),
+								passenger: String(name || '').encodeHTML(),
 								minutes: parseInt(message.getInstruction('minutes')) || ''
 							}),
 							timeout: 30,

@@ -89,3 +89,49 @@
 .Travel_car_preview_tool .Travel_car_name {
 	display: inline-block;
 }
+
+.Travel_car_preview_tool .Travel_car_driver:empty {
+	display: none;
+}
+
+/* a small car to the right of the participants, as tall as their icons */
+.Travel_trip_people {
+	display: flex;
+	align-items: flex-start;
+}
+.Travel_trip_people > .Streams_participants_tool,
+.Travel_trip_people > .Travel_participants_tool {
+	flex: 1 1 0;
+	min-width: 0;
+}
+.Travel_trip_people > .Travel_trip_car {
+	flex: 0 0 92px;
+}
+.Travel_trip_car:empty {
+	display: none;
+}
+.Travel_trip_car .Travel_car_preview_tool .Travel_car_stage {
+	flex: 0 0 100%;
+	height: 42px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+/* the drawing has room around the car, which may spill out of the stage */
+.Travel_trip_car .Travel_car_preview_tool .Travel_car_svg {
+	flex: none;
+	width: 124%;
+}
+.Travel_trip_car .Travel_car_preview_tool .Travel_car_name {
+	display: block;
+	font-size: 11px;
+	font-weight: normal;
+	line-height: 1.2;
+}
+.Travel_trip_car .Travel_car_preview_tool .Travel_car_plate {
+	margin: 2px 0 0;
+	padding: 0 4px;
+	border-width: 1px;
+	font-size: 11px;
+	letter-spacing: 1px;
+}

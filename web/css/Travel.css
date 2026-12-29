@@ -300,3 +300,10 @@
 .Travel_trip_tool > .Travel_map_tool {
 	min-height: 240px;
 }
+
+/* the buttons at the bottom take the full width */
+.Travel_trip_tool .Travel_trip_actions > button,
+.Travel_trip_requests_tool > .Q_button {
+	width: 100%;
+	box-sizing: border-box;
+}

@@ -216,9 +216,6 @@
 								publisherId: data.publisherId,
 								streamName: data.streamName
 						}).activate();
-						if (data.vehicle) {
-							Travel.vehicleElement(data.vehicle).appendTo($row);
-						}
 						var text = Q.getObject("text.trips", state) || {};
 						var badges = [];
 						if (data.status === 'waiting' || data.status === 'riding' || data.status === 'driver') {
@@ -260,6 +257,15 @@
 				var tool = this;
 				var state = this.state;
 
+				// the picker also reports "nothing chosen" while it's loading,
+				// which mustn't be taken for someone tapping their address again
+				var touched = 0;
+				Q.each(['touchend', 'mouseup', 'keyup'], function (i, type) {
+					state.$placesLocationElement[0].addEventListener(type, function () {
+						touched = Date.now();
+					}, true);
+				});
+
 				Q.activate(Q.Tool.setUpElement(state.$placesLocationElement[0], 'Places/location', {
 					onChoose: function (geocode, context) {
 						if (!state.text) return;
@@ -271,7 +277,7 @@
 						if (!this.element.getClientRects().length) return;
 						if (!geocode && !context) {
 							// tapped the selected address again in the picker
-							if (state.chosen) {
+							if (state.chosen && Date.now() - touched < 2000) {
 								tool.askToRemove();
 							}
 							return;

@@ -224,6 +224,9 @@ table.Travel_trips_loc {
 .Travel_trips_composer .Travel_trips_offer,
 .Travel_trips_composer .Travel_trips_share,
 .Travel_trips_composer .Travel_trips_share_button {
+	display: block;
+	width: 100%;
+	box-sizing: border-box;
 	-webkit-transition: opacity .3s ease-in-out;
 	-moz-transition: opacity .3s ease-in-out;
 	-ms-transition: opacity .3s ease-in-out;
@@ -234,7 +237,6 @@ table.Travel_trips_loc {
 .Travel_trips_composer .Travel_trips_share {
 	text-align: center;
 }
-.Travel_trips_composer .Travel_trips_share[data-disabled],
 .Travel_trips_composer .Travel_trips_share[data-processing] {
 	pointer-events: none;
 	filter: alpha(opacity=20);
@@ -442,7 +444,6 @@ table.Travel_trips_loc {
 .Travel_trips_composer .Travel_trips_vehicle { font-weight: normal; }
 .Travel_trips_vehicle select { max-width: 100%; margin: 2px 4px 2px 0; }
 .Travel_trips_vehicle input[type=color] { width: 44px; height: 32px; padding: 0; vertical-align: middle; }
-.Travel_trips_vehiclePicture { width: 56px; height: 56px; vertical-align: middle; margin-right: 6px; transform: rotate(90deg); }
 .Travel_vehicle { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .Travel_vehicle img { width: 40px; height: 40px; transform: rotate(90deg); }
 
@@ -507,6 +508,7 @@ table.Travel_trips_loc {
 	font-size: 0.85em;
 	opacity: 0.8;
 }
+.Travel_trips_showRoute label,
 .Travel_trips_autoAccept label {
 	display: grid;
 	grid-template-columns: auto 1fr;
@@ -514,8 +516,40 @@ table.Travel_trips_loc {
 	column-gap: 8px;
 	text-align: start;
 }
+.Travel_trips_showRoute small,
 .Travel_trips_autoAccept small {
 	grid-column: 2;
 	font-weight: normal;
 	opacity: 0.75;
 }
+
+.Travel_trips_recurring_summary {
+	margin-inline-start: 8px;
+	vertical-align: middle;
+}
+
+/* what still needs filling in, when they tap Share too early */
+@keyframes Travel_trips_flash {
+	0%, 40% { background-color: rgba(255, 215, 0, 0.55); }
+	20% { background-color: rgba(255, 215, 0, 0.1); }
+	100% { background-color: transparent; }
+}
+.Travel_trips_flash {
+	animation: Travel_trips_flash 2s ease-in-out;
+}
+
+/* saved cars in the ride composer */
+.Travel_trips_vehicles { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 8px; }
+.Travel_trips_car { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 2px solid #d5d8de; border-radius: 20px; background: #fff; color: #222; font: inherit; font-weight: normal; cursor: pointer; }
+.Travel_trips_car.Q_selected { border-color: #2f6fed; background: #eef4ff; }
+.Travel_trips_carColor { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); }
+.Travel_trips_carRemove { font-size: 18px; line-height: 1; color: #888; padding: 0 2px; }
+.Travel_trips_carAdd { border-style: dashed; }
+.Travel_trips_vehiclePreview { width: 100%; max-width: 300px; margin: 0 auto 6px; }
+
+/* each ride in the list is its own card */
+.Travel_trips_related .Travel_trip_row { margin: 10px 8px; padding: 10px 0 8px; border: 1px solid rgba(128,128,128,.35); border-radius: 14px; box-shadow: 0 1px 6px rgba(0,0,0,.12); overflow: hidden; }
+.Travel_trips_related .Travel_trip_row .Travel_trip_preview_tool { height: auto; margin: 0 10px; }
+.Travel_trips_related .Travel_trip_row .Travel_trip_badges { margin: 6px 0 0; text-align: center; }
+.Travel_trips_vehicles .Travel_trips_car.Q_selected { color: #222; background: #eef4ff; }
+.Travel_trips_vehicle select, .Travel_trips_vehicle input[type=text] { max-width: 100%; }

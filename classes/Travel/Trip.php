@@ -572,9 +572,14 @@ class Travel_Trip extends Base_Travel_Trip
 		$recurringCategory = Calendars_Recurring::makeRecurring($stream, $fields['recurringInfo']);
 		// subscribe driver to recurring category
 		if ($recurringCategory instanceof Streams_Stream) {
+			// same shape as the other recurring participants: day => time slots
+			$days = array();
+			foreach ((array)$fields['recurringInfo']['days'] as $k => $v) {
+				$days[is_string($v) ? $v : $k] = array();
+			}
 			$extra = array(
 				"period" => $fields['recurringInfo']['period'],
-				"days" => $fields['recurringInfo']['days']
+				"days" => $days
 			);
 
 			$recurringCategory->join(@compact('extra'));
@@ -583,7 +588,11 @@ class Travel_Trip extends Base_Travel_Trip
 
 			// relate trip recurring categories to event recurring category
 			if ($eventRecurringCategory instanceof Streams_Stream) {
-				$recurringCategory->relateTo($eventRecurringCategory, "Travel/trip", $recurringCategory->publisherId);
+				// whoever may offer a ride to the event may have it repeat along with
+				// the event, though only the host can relate to the event's series
+				$recurringCategory->relateTo($eventRecurringCategory, "Travel/trip", $recurringCategory->publisherId, array(
+					'skipAccess' => true
+				));
 				$recurringCategory->setAttribute("parentRecurring", $eventRecurringCategory->getAllAttributes());
 				$recurringCategory->save();
 			}
@@ -633,6 +642,13 @@ class Travel_Trip extends Base_Travel_Trip
 		$tripStream->relateTo($relate, $type, $tripStream->publisherId, array_merge(
 			$options, @compact('weight', 'type')
 		));
+
+		// a ride to an event is for those who can see the event, not for everyone
+		if ($relate and $relate->type === 'Calendars/event'
+		and !$tripStream->getAttribute('labels')) {
+			Travel_Privacy::inheritFromEvent($tripStream, $relate);
+			$tripStream->changed();
+		}
 	}
 	/**
 	 * Whether someone is attending an event: its publisher, or someone going
@@ -1001,7 +1017,10 @@ class Travel_Trip extends Base_Travel_Trip
 		$startTime = (int)$stream->getAttribute('startTime');
 		$endTime = (int)$stream->getAttribute('endTime');
 		$state = 'waiting';
-		self::setState($stream, $passengerId, $state, @compact('startTime', 'endTime', 'coordinates'));
+		// their pickup point stays in the ride's coordinates, not in their participant
+		// record, which others can see
+		self::setState($stream, $passengerId, $state, @compact('startTime', 'endTime'));
+		Travel_Privacy::setRider($stream, $passengerId, true);
 
 		self::tryRoute($stream);
 
@@ -1031,6 +1050,138 @@ class Travel_Trip extends Base_Travel_Trip
 	{
 		$file = dirname(__FILE__, 3).DIRECTORY_SEPARATOR.'config'.DIRECTORY_SEPARATOR.'vehicles.json';
 		return Q::json_decode(file_get_contents($file), true);
+	}
+
+	/**
+	 * The cars a user drives, saved so they don't have to be entered again.
+	 * Only the user can see them. Trips get their own copy of the details.
+	 * @method savedVehicles
+	 * @static
+	 * @param {string} $userId
+	 * @return {array} streams, the one used last first
+	 */
+	static function savedVehicles($userId)
+	{
+		$rows = Streams_RelatedTo::select()->where(array(
+			'toPublisherId' => $userId,
+			'toStreamName' => 'Travel/user/vehicles',
+			'type' => 'Travel/vehicle'
+		))->orderBy('weight', false)->fetchDbRows();
+		$streams = array();
+		foreach ($rows as $row) {
+			$stream = new Streams_Stream();
+			$stream->publisherId = $row->fromPublisherId;
+			$stream->name = $row->fromStreamName;
+			if ($stream->publisherId === $userId and $stream->retrieve() and !$stream->closedTime) {
+				$streams[] = $stream;
+			}
+		}
+		return $streams;
+	}
+
+	/**
+	 * What a saved car is, as plain fields
+	 * @method vehicleFields
+	 * @static
+	 */
+	static function vehicleFields($stream)
+	{
+		$a = $stream->attributes ? Q::json_decode($stream->attributes, true) : array();
+		$fields = Q::take($a, array('make', 'model', 'color', 'type', 'plate'));
+		$fields['id'] = $stream->name;
+		return $fields;
+	}
+
+	/**
+	 * Saves a car for next time. It updates the one which was chosen,
+	 * or the same kind of car in the same color, and otherwise adds one.
+	 * @method saveVehicle
+	 * @static
+	 * @param {string} $userId
+	 * @param {array} $vehicle as returned by Travel_Trip::vehicle()
+	 * @param {string} [$plate]
+	 * @param {string} [$id] the stream name of the saved car which was chosen
+	 */
+	static function saveVehicle($userId, $vehicle, $plate = '', $id = null)
+	{
+		$plate = is_string($plate)
+			? mb_substr(trim(preg_replace('/[^\p{L}\p{N} \-]+/u', '', $plate)), 0, 12, 'UTF-8')
+			: '';
+		$found = null;
+		$saved = self::savedVehicles($userId);
+		foreach ($saved as $stream) {
+			if ($id and $stream->name === $id) {
+				$found = $stream;
+				break;
+			}
+		}
+		if (!$found) {
+			foreach ($saved as $stream) {
+				$f = self::vehicleFields($stream);
+				if (Q::ifset($f, 'make', '') === $vehicle['make']
+				and Q::ifset($f, 'model', '') === $vehicle['model']
+				and Q::ifset($f, 'color', '') === $vehicle['color']) {
+					$found = $stream;
+					break;
+				}
+			}
+		}
+		$title = trim($vehicle['make'].' '.$vehicle['model']);
+		$attributes = array_merge($vehicle, compact('plate'));
+		if ($found) {
+			$found->title = $title;
+			$found->attributes = Q::json_encode($attributes);
+			$found->changed();
+			$name = $found->name;
+		} else {
+			if (!Streams_Stream::fetch($userId, $userId, 'Travel/user/vehicles')) {
+				Streams::create($userId, $userId, 'Streams/category', array(
+					'name' => 'Travel/user/vehicles',
+					'title' => 'Vehicles',
+					'readLevel' => 0, 'writeLevel' => 0, 'adminLevel' => 0
+				), array('skipAccess' => true));
+			}
+			$stream = Streams::create($userId, $userId, 'Travel/vehicle', array(
+				'title' => $title,
+				'attributes' => Q::json_encode($attributes),
+				'readLevel' => 0, 'writeLevel' => 0, 'adminLevel' => 0
+			), array('skipAccess' => true));
+			$name = $stream->name;
+			Streams::relate(
+				$userId, $userId, 'Travel/user/vehicles', 'Travel/vehicle', $userId, $name,
+				array('skipAccess' => true, 'weight' => time())
+			);
+			return $name;
+		}
+		// the one used last comes first
+		Streams_RelatedTo::update()->set(array('weight' => time()))->where(array(
+			'toPublisherId' => $userId,
+			'toStreamName' => 'Travel/user/vehicles',
+			'type' => 'Travel/vehicle',
+			'fromPublisherId' => $userId,
+			'fromStreamName' => $name
+		))->execute();
+		return $name;
+	}
+
+	/**
+	 * Removes a saved car. Trips which already used it keep their copy.
+	 * @method forgetVehicle
+	 * @static
+	 */
+	static function forgetVehicle($userId, $id)
+	{
+		foreach (self::savedVehicles($userId) as $stream) {
+			if ($stream->name === $id) {
+				Streams::unrelate(
+					$userId, $userId, 'Travel/user/vehicles', 'Travel/vehicle', $userId, $id,
+					array('skipAccess' => true)
+				);
+				$stream->closedTime = new Db_Expression('CURRENT_TIMESTAMP');
+				$stream->attributes = '{}';
+				$stream->save();
+			}
+		}
 	}
 
 	/**
@@ -1202,6 +1353,7 @@ class Travel_Trip extends Base_Travel_Trip
 		}
 		// leave the stream, won't get any more notifications
 		$stream->leave(array('userId' => $passengerId, 'skipAccess' => true));
+		Travel_Privacy::setRider($stream, $passengerId, false);
 
 		// remove passenger coordinates from trip
 		$c = self::getAllCoordinates($stream);
@@ -1372,14 +1524,27 @@ class Travel_Trip extends Base_Travel_Trip
 			$days = $participant->getExtra("days", array());
 		}
 
-		$startDate = (int)$stream->getAttribute("startTime");
+		// days may be a list, or days mapped to their time slots
+		$_list = function ($days) {
+			$list = array();
+			foreach ((array)$days as $k => $v) {
+				$list[] = is_string($v) ? $v : $k;
+			}
+			return array_values(array_unique($list));
+		};
+		$days = $_list($days);
+		$recurringDays = $_list($recurringDays);
 
-		$currentDay = date("D", $startDate);
+		$event = self::getEventByTrip($stream);
+		$start = new DateTime('@' . (int)$stream->getAttribute("startTime"));
+		$start->setTimezone(new DateTimeZone(
+			($event ? $event->getAttribute('timezoneName') : null) ?: 'UTC'
+		));
 
 		if ($period == "weekly") {
-			$currentDay = date("D", $startDate); // Mon, Tue, ...
+			$currentDay = $start->format("D"); // Mon, Tue, ...
 		} elseif($period == "monthly") {
-			$currentDay = date("j", $startDate); // 1, 2, ... 31
+			$currentDay = $start->format("j"); // 1, 2, ... 31
 		} else {
 			throw new Exception("Calendars_Recurring::changeUserParticipation: period invalid!");
 		}
@@ -1393,7 +1558,8 @@ class Travel_Trip extends Base_Travel_Trip
 			unset($days[$key]);
 		}
 
-		$participant->setExtra("days", $days);
+		// same shape as the other recurring participants: day => time slots
+		$participant->setExtra("days", array_fill_keys($days, array()));
 		$participant->setExtra("period", $period);
 		$participant->setExtra($extra);
 
@@ -1600,6 +1766,20 @@ class Travel_Trip extends Base_Travel_Trip
 		}
 		$stream->setAttribute('pickupTimes', $pickupTimes);
 		$stream->setAttribute('routedAt', time());
+
+		// Others are shown the driver's own way there, never the one through riders'
+		// pickup points, so it is taken while there are none and then kept
+		if ($stream->getAttribute('showRoute')) {
+			$old = Q::ifset($stream->fields, 'directions', null);
+			$old = $old ? json_decode($old, true) : null;
+			$preview = Q::ifset($old, 'preview', null);
+			if (!$waypoints and !$started) {
+				$preview = Travel_Privacy::preview($result['routes'][0], $type);
+			}
+			if ($preview) {
+				$result['preview'] = $preview;
+			}
+		}
 
 		// return the result
 		$stream->directions = Q::json_encode($result);

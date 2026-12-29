@@ -40,6 +40,20 @@ function Travel_trip_post($params)
 		));
 	}
 	$recurringInfo = Q::ifset($r, 'recurring', null);
+	if (is_string($recurringInfo)) {
+		$recurringInfo = json_decode($recurringInfo, true);
+	}
+	// a ride repeats only on the days its driver picked
+	$days = array();
+	foreach ((array)Q::ifset($recurringInfo, 'days', array()) as $k => $v) {
+		$days[] = is_string($v) ? $v : $k;
+	}
+	if ($days) {
+		$recurringInfo['days'] = array_values(array_unique($days));
+		$recurringInfo['period'] = Q::ifset($recurringInfo, 'period', 'weekly') ?: 'weekly';
+	} else {
+		$recurringInfo = null;
+	}
 	$autoAccept = filter_var(Q::ifset($r, 'autoAccept', false), FILTER_VALIDATE_BOOLEAN);
 	$attributes = Q::take($r, array('from', 'to', 'type', 'labels'));
 	$attributes["venue"] = $r["to"]["venue"];
@@ -53,7 +67,24 @@ function Travel_trip_post($params)
 		$attributes['detourType'] = $r['detourType'];
 	}
 	$attributes['autoAccept'] = $autoAccept;
-	if (!empty($r['vehicle']) and $vehicle = Travel_Trip::vehicle($r['vehicle'])) {
+	// whether attendees may see the way the driver goes, only if they say so
+	if (filter_var(Q::ifset($r, 'showRoute', false), FILTER_VALIDATE_BOOLEAN)) {
+		$attributes['showRoute'] = true;
+	}
+	// the driver parks at a lot near the event, so the ride ends (or starts) there
+	if (!empty($r['parking']['name'])) {
+		$attributes['parking'] = mb_substr($r['parking']['name'], 0, 80, 'UTF-8');
+		$end = ($r['type'] == "Travel/to") ? 'to' : 'from';
+		foreach (array('latitude', 'longitude') as $k) {
+			if (isset($r['parking'][$k]) and is_numeric($r['parking'][$k])) {
+				$attributes[$end][$k] = (float)$r['parking'][$k];
+			}
+		}
+		// without this, it would be looked up by the event's own address
+		unset($attributes[$end]['placeId'], $attributes[$end]['userId']);
+	}
+	$vehicle = empty($r['vehicle']) ? null : Travel_Trip::vehicle($r['vehicle']);
+	if ($vehicle) {
 		$attributes['vehicle'] = $vehicle;
 	}
 
@@ -152,6 +183,13 @@ function Travel_trip_post($params)
 	Travel_Trip::savePlate($tripTo['stream'], Q::ifset($r, 'plate', null));
 	// whoever is driving no longer needs a ride
 	Travel_Request::withdraw($tripTo['stream'], $user->id);
+
+	// remember the car for next time
+	if ($vehicle) {
+		Travel_Trip::saveVehicle(
+			$user->id, $vehicle, Q::ifset($r, 'plate', ''), Q::ifset($r, 'vehicle', 'id', null)
+		);
+	}
 
 	// set just one of the trips in the response
 	Q_Response::setSlot('stream', $tripTo["stream"]->exportArray());

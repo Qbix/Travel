@@ -23,6 +23,11 @@ function Calendars_recurring_Travel_trip($params) {
 		throw new Exception("Calendars_recurring_Travel_trip: recurringStream not a stream");
 	}
 
+	if (!$relateToEvent and Travel_Trip::getEventByTrip($tripStream)) {
+		// a ride to an event is made only along with the event's next occurrence
+		return $tripStream;
+	}
+
 	$tripType = $tripStream->getAttribute("type");
 	// get start time for UTC timezone
 	$startTime = (int)$tripStream->getAttribute("startTime");
@@ -34,6 +39,11 @@ function Calendars_recurring_Travel_trip($params) {
 	// if relateTo event defined, check whether last trip related to some event
 	// and if not (for example because trip created first) - relate this trip to this event
 	// else create new trip and relate to this event
+	if (!$relateToEvent and $recurringStream->getAttribute('parentRecurring')) {
+		// rides of a recurring event are made along with its next occurrence
+		return $tripStream;
+	}
+
 	if ($relateToEvent instanceof Streams_Stream) {
 		// if last trip doesn't related to some event - this is trip we looking for
 		// else create new trip and return one
@@ -56,7 +66,16 @@ function Calendars_recurring_Travel_trip($params) {
 	$recurringInfo['recurringCategory']['publisherId'] = $recurringStream->publisherId;
 	$recurringInfo['recurringCategory']['streamName'] = $recurringStream->name;
 
-	$newStartTime = Calendars_Recurring::calculateTime($startTime, $recurringInfo);
+	$oldEvent = Travel_Trip::getEventByTrip($tripStream);
+	$timezoneName = $oldEvent ? $oldEvent->getAttribute('timezoneName') : null;
+
+	if ($relateToEvent instanceof Streams_Stream) {
+		// as long before or after the new event as it was for the last one
+		$newStartTime = (int)$relateToEvent->getAttribute('startTime')
+			+ $startTime - (int)$oldEvent->getAttribute('startTime');
+	} else {
+		$newStartTime = Calendars_Recurring::calculateTime($startTime, $recurringInfo, $timezoneName);
+	}
 
 	// if for some reason new start date didn't calculated - need to log this
 	// return this method (not throw Exception) to allow further trips processing
@@ -79,15 +98,32 @@ function Calendars_recurring_Travel_trip($params) {
 			"from" => $tripStream->getAttribute("from"),
 			"to" => $tripStream->getAttribute("to"),
 			"type" => $tripType
-		),
+		) + Q::take($tripStream->getAllAttributes(), array(
+			"showRoute", "parking", "peopleMax", "detourMax", "detourType", "autoAccept", "vehicle"
+		)),
 		"readLevel" => $tripStream->readLevel,
 		"writeLevel" => $tripStream->writeLevel,
 		"adminLevel" => $tripStream->adminLevel,
 		"recurringInfo" => $recurringInfo
 	);
 
+	$options = array();
+	if ($relateToEvent) {
+		// the driver chose to drive on these days, so they are going. Nothing is
+		// charged: if they can't be signed up without that, there is no ride.
+		$driverId = $tripStream->publisherId;
+		if ($driverId !== $relateToEvent->publisherId
+		and Calendars_Event::getGoing($relateToEvent, $driverId) !== 'yes') {
+			Calendars_Event::going($relateToEvent, $driverId, 'yes');
+			if (Calendars_Event::getGoing($relateToEvent, $driverId) !== 'yes') {
+				throw new Travel_Exception_NotAttending();
+			}
+		}
+		$options['skipAccess'] = true;
+	}
+
 	// create trip
-	$newTrip = Travel_Trip::create($tripStream->publisherId, $fields, $relateToEvent);
+	$newTrip = Travel_Trip::create($tripStream->publisherId, $fields, $relateToEvent, $options);
 	$newTrip = Q::ifset($newTrip, 'stream', null);
 
 	// if no new trip created - exit
@@ -97,29 +133,39 @@ function Calendars_recurring_Travel_trip($params) {
 
 	/************ JOIN USERS TO NEW TRIP **********/
 
-	// week day when trip will start
-	$weekDay = date('D', (int)$newTrip->getAttribute("startTime"));
+	// week day when trip will start, where the event is
+	$start = new DateTime('@' . (int)$newTrip->getAttribute("startTime"));
+	$start->setTimezone(new DateTimeZone(
+		($relateToEvent ? $relateToEvent->getAttribute('timezoneName') : $timezoneName) ?: 'UTC'
+	));
+	$weekDay = $start->format('D');
 
 	// get all recurring participants
-	$participants = Streams_Participant::select(array("userId", "extra"))
-		->where(array(
-			'state' => "participating",
-			"publisherId" => $recurringStream->publisherId,
-			"streamName" => $recurringStream->name
-		))
-		->execute()
-		->fetchAll();
+	$participants = Streams_Participant::select()->where(array(
+		'state' => "participating",
+		"publisherId" => $recurringStream->publisherId,
+		"streamName" => $recurringStream->name
+	))->ignoreCache()->fetchDbRows();
+
+	// their pickup points are kept with the ride, which only those on it can read
+	$pickups = Travel_Trip::getAllCoordinates($tripStream);
 
 	foreach ($participants as $participant) {
-		$extra = Q::json_decode($participant['extra']);
-
-		// if user going that day - join him to trip
-		if (in_array($weekDay, $extra->days)) {
-			// set current logged user to participant
-			Users::setLoggedInUser($participant['userId']);
-
-			// join user to event
-			Travel_Trip::join($newTrip, $participant['userId'], (array)$extra->coordinates);
+		$userId = $participant->userId;
+		if ($userId === $newTrip->publisherId
+		or !Calendars_Recurring::hasDay($participant->getExtra('days', array()), $weekDay)) {
+			continue;
+		}
+		$coordinates = Q::ifset($pickups, $userId, $participant->getExtra('coordinates', null));
+		if (!$coordinates) {
+			continue;
+		}
+		try {
+			Users::setLoggedInUser($userId);
+			Travel_Trip::join($newTrip, $userId, (array)$coordinates);
+		} catch (Exception $e) {
+			// e.g. no seat left, or too far out of the way now
+			Q::log("$userId: " . $e->getMessage(), 'travel');
 		}
 	}
 

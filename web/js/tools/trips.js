@@ -29,8 +29,9 @@
 		var $model = $dialog.find('select[name=vehicleModel]');
 		var $color = $dialog.find('input[name=vehicleColor]');
 		var $plate = $dialog.find('input[name=plate]');
-		var $picture = $dialog.find('.Travel_trips_vehiclePicture');
-		var makes = {}, saved = {};
+		var $stage = $dialog.find('.Travel_trips_vehiclePreview');
+		var $mine = $dialog.find('.Travel_trips_vehicles');
+		var makes = {}, saved = {}, mine = [], chosenId = null, names = {};
 		try {
 			saved = JSON.parse(localStorage.getItem('Travel.vehicle')) || {};
 		} catch (e) {}
@@ -49,7 +50,11 @@
 			if (!make) {
 				return null;
 			}
-			return {make: make, model: $model.val() || '', color: $color.val()};
+			var vehicle = {make: make, model: $model.val() || '', color: $color.val()};
+			if (chosenId) {
+				vehicle.id = chosenId;
+			}
+			return vehicle;
 		}
 		function _models(model) {
 			var models = Object.keys(makes[$make.val()] || {});
@@ -59,13 +64,33 @@
 			});
 			$model.prop('disabled', !models.length).val(model && models.indexOf(model) >= 0 ? model : '');
 		}
+		function _type(make, model) {
+			return (makes[make] || {})[model] || ({Bus: 'bus', Truck: 'truck'})[make] || 'sedan';
+		}
+		// the chosen car, turning
 		function _picture() {
 			var make = $make.val();
-			var type = (makes[make] || {})[$model.val()]
-				|| ({Bus: 'bus', Truck: 'truck'})[make] || 'sedan';
-			Travel.vehicleIcon({type: type, color: $color.val()}, false, function (src) {
-				$picture.attr('src', src);
+			if (!make) {
+				return $stage.hide();
+			}
+			var vehicle = {
+				make: make, model: $model.val() || '',
+				color: $color.val(), type: _type(make, $model.val())
+			};
+			$stage.show();
+			var preview = $stage[0].firstChild && Q.Tool.from($stage[0].firstChild, 'Travel/car/preview');
+			if (preview) {
+				preview.state.vehicle = vehicle;
+				return preview.refresh();
+			}
+			if ($stage[0].firstChild) {
+				return; // still being activated
+			}
+			var element = Q.Tool.setUpElement('div', 'Travel/car/preview', {
+				vehicle: vehicle, height: 130
 			});
+			$stage[0].appendChild(element);
+			Q.activate(element);
 		}
 		function _save() {
 			_picture();
@@ -73,27 +98,101 @@
 				localStorage.setItem('Travel.vehicle', JSON.stringify(_get()));
 			} catch (e) {}
 		}
-
-		Q.req('Travel/vehicles', 'data', function (err, response) {
-			if (Q.firstErrorMessage(err, response && response.errors)) {
+		function _choose(car) {
+			chosenId = car ? car.id : null;
+			$make.val(car && makes[car.make] ? car.make : '');
+			_models(car && car.model);
+			$color.val(car && car.color || '#c0c4cc');
+			$plate.val(car && car.plate || '');
+			_chips();
+			_picture();
+		}
+		// the cars saved earlier, like saved locations
+		function _chips() {
+			$mine.empty().toggle(!!mine.length);
+			if (!mine.length) {
 				return;
 			}
-			makes = response.slots.data.makes;
-			Q.Text.get('Travel/content', function (err, content) {
-				var names = Q.getObject('vehicle', content) || {};
-				Q.each(Object.keys(makes), function (i, make) {
-					$make.append($('<option>').val(make).text(names[make] || make));
-				});
-				if (saved.color) {
-					$color.val(saved.color);
+			Q.each(mine, function (i, car) {
+				var $chip = $('<button type="button" class="Travel_trips_car">')
+					.toggleClass('Q_selected', car.id === chosenId)
+					.appendTo($mine)
+					.on(Q.Pointer.fastclick, function () {
+						_choose(car);
+						return false;
+					});
+				$('<span class="Travel_trips_carColor">')
+					.css('background-color', car.color || '#c0c4cc')
+					.appendTo($chip);
+				$('<span>').text(car.model
+					? car.make + ' ' + car.model
+					: (names[car.make] || car.make)).appendTo($chip);
+				if (car.id !== chosenId) {
+					return;
 				}
-				if (makes[saved.make]) {
-					$make.val(saved.make);
-					_models(saved.model);
-				}
-				_picture();
+				$('<span class="Travel_trips_carRemove">×</span>')
+					.attr('title', names.Remove)
+					.appendTo($chip)
+					.on(Q.Pointer.fastclick, function () {
+						Q.confirm(names.RemoveConfirm, function (yes) {
+							if (!yes) {
+								return;
+							}
+							Q.req('Travel/vehicle', [], function (err, response) {
+								var msg = Q.firstErrorMessage(err, response && response.errors);
+								if (msg) {
+									return Q.alert(msg);
+								}
+								mine.splice(mine.indexOf(car), 1);
+								_choose(mine[0]);
+							}, {method: 'delete', fields: {id: car.id}});
+						});
+						return false;
+					});
 			});
+			$('<button type="button" class="Travel_trips_car Travel_trips_carAdd">')
+				.text(names.Another)
+				.toggleClass('Q_selected', !chosenId)
+				.appendTo($mine)
+				.on(Q.Pointer.fastclick, function () {
+					_choose(null);
+					return false;
+				});
+		}
+
+		var pipe = new Q.Pipe(['makes', 'mine', 'text'], function () {
+			Q.each(Object.keys(makes), function (i, make) {
+				$make.append($('<option>').val(make).text(names[make] || make));
+			});
+			if (mine.length) {
+				return _choose(mine[0]);
+			}
+			if (saved.color) {
+				$color.val(saved.color);
+			}
+			if (makes[saved.make]) {
+				$make.val(saved.make);
+				_models(saved.model);
+			}
+			_chips();
+			_picture();
+		});
+		Q.req('Travel/vehicles', 'data', function (err, response) {
+			if (!Q.firstErrorMessage(err, response && response.errors)) {
+				makes = response.slots.data.makes;
+				pipe.fill('makes')();
+			}
 		}, {method: 'get'});
+		Q.req('Travel/vehicles', 'mine', function (err, response) {
+			if (!Q.firstErrorMessage(err, response && response.errors)) {
+				mine = response.slots.mine || [];
+			}
+			pipe.fill('mine')();
+		}, {method: 'get'});
+		Q.Text.get('Travel/content', function (err, content) {
+			names = Q.getObject('vehicle', content) || {};
+			pipe.fill('text')();
+		});
 
 		$make.on('change', function () {
 			_models();
@@ -349,6 +448,29 @@
 								});
 						}
 
+						// the rides already offered
+						Q.req('Travel/offers', 'data', function (err, response) {
+							var data = Q.getObject('slots.data', response);
+							if (!data || !data.count) {
+								return;
+							}
+							Q.Travel.offersText(function (content, text) {
+								$("<button class='Q_button Travel_trips_offered'>")
+									.text(text.OfferedRides.interpolate({count: data.count}))
+									.appendTo(tool.$('.Travel_trips_buttons'))
+									.on(Q.Pointer.fastclick, function () {
+										tool.offeredRides(text.Title);
+										return false;
+									});
+							});
+						}, {
+							method: 'get',
+							fields: {
+								publisherId: state.categoryStream.fields.publisherId,
+								streamName: state.categoryStream.fields.name
+							}
+						});
+
 						// check whether locations complete format
 						tool.checkLocation([state.to, state.from]);
 
@@ -401,6 +523,47 @@
 					fields: {
 						publisherId: categoryStream.fields.publisherId,
 						streamName: categoryStream.fields.name
+					}
+				});
+			},
+			/**
+			 * Show the rides already offered, on a map and as a list
+			 * @method offeredRides
+			 */
+			offeredRides: function (title) {
+				var tool = this;
+				var state = tool.state;
+				var $content = Q.jQuery('<div>').tool('Travel/offers', {
+					publisherId: state.categoryStream.fields.publisherId,
+					streamName: state.categoryStream.fields.name
+				});
+				Q.Dialogs.push({
+					title: title,
+					emoji: '🚗',
+					className: 'Travel_offers_dialog',
+					removeOnClose: true,
+					content: $content[0],
+					onActivate: function (dialog) {
+						var offers = Q.Tool.from($content[0], 'Travel/offers');
+						if (!offers) {
+							return;
+						}
+						offers.state.onNeedRide.set(function () {
+							Q.Dialogs.close(dialog);
+							// let the tap finish, so it doesn't also land in the next dialog
+							setTimeout(function () {
+								tool.needRide();
+							}, 400);
+						}, tool);
+						offers.state.onOpen.set(function (ride) {
+							Streams.get(ride.publisherId, ride.streamName, function (err) {
+								if (err) {
+									return;
+								}
+								Q.Dialogs.close(dialog);
+								Q.handle(state.onInvoke, tool, [this]);
+							});
+						}, tool);
 					}
 				});
 			},
@@ -837,12 +1000,30 @@
 						Calendars.Recurring.getRecurringData(state.categoryStream, function(data){
 							categoryRecurring = data.eventRecurring || {};
 
-							if (data.userRecurring) {
-								// days = trips days or events days
-								userRecurring = data.userRecurring || {};
-							}
-
 							$(".Travel_trips_recurring_tr", $dialog).show();
+						});
+
+						// lots near the event where the driver could park
+						var lots = [];
+						var $parking = $('select[name=parking]', $dialog);
+						Q.req('Travel/parking', 'data', function (err, response) {
+							lots = Q.getObject('slots.data.lots', response) || [];
+							Q.each(lots, function (i, lot) {
+								var meters = lot.meters < 1000
+									? lot.meters + ' m'
+									: (lot.meters / 1000).toFixed(1) + ' km';
+								lot.name = lot.name || 'P ' + (i + 1);
+								$parking.append($('<option>').val(i).text(lot.name + ' (' + meters + ')'));
+							});
+							if (lots.length) {
+								$('.Travel_trips_parking', $dialog).show();
+							}
+						}, {
+							method: 'get',
+							fields: {
+								publisherId: state.categoryStream.fields.publisherId,
+								streamName: state.categoryStream.fields.name
+							}
 						});
 
 						// fill labels
@@ -1034,18 +1215,36 @@
 							}, [tool.prefix, direction, dataFor].join('-')));
 						});
 
+						// a ride repeats only if its driver picks the days
+						var chosenDays = {};
+						var $recurringSummary = $("<span class='Travel_trips_recurring_summary'>")
+							.appendTo($(".Travel_trips_recurring", $dialog));
+						function _showDays() {
+							Q.Travel.offersText(function (content, text) {
+								var names = Object.keys(chosenDays);
+								$recurringSummary.text(names.length
+									? text.Repeats.interpolate({days: names.join(', ')})
+									: text.JustOnce);
+							});
+						}
+						_showDays();
+
 						$(".Travel_trips_recurring i.settings", $dialog).on(Q.Pointer.fastclick, function(){
 							Calendars.Recurring.dialog({
 								period: categoryRecurring.period,
-								days: userRecurring.days || [],
+								days: chosenDays,
 								possibleDays: categoryRecurring.days,
 								callback: function(days, startDate, endDate){
-									userRecurring = {
+									chosenDays = days;
+									// days are sent as a list: an empty list of time
+									// slots for each would be dropped on the way
+									userRecurring = Q.isEmpty(days) ? {} : {
 										period: categoryRecurring.period,
-										days: days,
+										days: Object.keys(days),
 										startDate: startDate,
 										endDate: endDate
 									};
+									_showDays();
 								}
 							});
 						});
@@ -1113,8 +1312,13 @@
 						$submitButton
 							.plugin('Q/clickable')
 							.on(Q.Pointer.fastclick, function () {
-								// disable share button
-								// don't use data-disabled, because it using by _composerValidate
+								var missing = _missing();
+								if (missing) {
+									_pointOut(missing);
+									return false;
+								}
+
+								// disable share button while sharing
 								$actionsDiv.attr("data-processing", true);
 
 								var fromPlace = Q.getObject(Q.getObject("currentLocationsUsing.fromLocation", state), state);
@@ -1173,8 +1377,17 @@
 									labels: $labels.val(),
 									vehicle: vehicle(),
 									plate: $dialog.find('input[name=plate]').val(),
-									recurring: userRecurring
+									recurring: userRecurring,
+									showRoute: $('input[name=showRoute]', $dialog).prop('checked') ? 1 : 0
 								};
+								var lot = lots[$parking.val()];
+								if ($parking.val() !== '' && lot) {
+									fields.parking = {
+										name: lot.name,
+										latitude: lot.latitude,
+										longitude: lot.longitude
+									};
+								}
 
 								// create trip
 								Travel.Trip.create(suggestTripType, fromPlace, toPlace, function (err, response) {
@@ -1199,55 +1412,89 @@
 							});
 
 						/**
-						 * Check if all conditions fine for share
-						 * @method _composerValidate
-						 * @return {bool}
+						 * Find the first thing still needed before sharing
+						 * @method _missing
+						 * @return {object|null} "key" of the message to show,
+						 *  "element" to scroll to, and a selector of the
+						 *  "options" inside it which could fill it in
 						 */
-						var _composerValidate = function () {
-							var missing = false;
-
-							var fieldNames = [
-								Q.getObject("currentLocationsUsing.fromLocation", state),
-								Q.getObject("currentLocationsUsing.toLocation", state)
-							];
-
-							// check if both directions set
-							Q.each(fieldNames, function (i, fieldName) {
-								if (!Q.getObject(fieldName, state)) {
-									missing = true;
-									return false;
+						var _missing = function () {
+							var offerTo = $offerTripTo.prop("checked");
+							var offerFrom = $offerTripFrom.prop("checked");
+							if (!offerTo && !offerFrom) {
+								return {
+									key: 'Direction',
+									element: $dialog.find('.Travel_trips_composer_selectTripType'),
+									options: 'label'
+								};
+							}
+							var dataFor = offerTo ? 'tripTo' : 'tripFrom';
+							var missing = null;
+							Q.each(['fromLocation', 'toLocation'], function (i, direction) {
+								if (Q.getObject(dataFor + '.' + direction, state)) {
+									return;
 								}
-							});
-
-							// if "offer from too" checked - leave time required
-							if ($dialog.attr("data-offerTripTo") && $dialog.attr("data-offerTripFrom") && !$departTime.val()) {
-								missing = true;
-							}
-
-							// if state.arriveTime didn't set - arrive time required
-							var $arriveTime = $("select[name=arriveTime]:visible", $dialog);
-							if ($arriveTime.length && !$arriveTime.val()) {
-								missing = true;
-							}
-
-							if (missing) {
-								// disable share button
-								$actionsDiv.attr("data-disabled", true);
-
+								missing = {
+									key: direction === 'fromLocation' ? 'FromLocation' : 'ToLocation',
+									element: $dialog.find('tr[data-for=' + dataFor + '] '
+										+ '.Travel_trips_loc_placesLocation[data-direction=' + direction + ']'),
+									options: '[data-location], .Places_location_preview_tool'
+								};
 								return false;
+							});
+							if (missing) {
+								return missing;
 							}
-
-							// enable share button
-							$actionsDiv.removeAttr("data-disabled");
-
-							return true;
+							if (offerTo && !$arriveTime.val()) {
+								return {
+									key: 'ArriveTime',
+									element: $arriveTime.closest('th'),
+									options: 'select, input:visible'
+								};
+							}
+							if ((offerFrom || !offerTo) && !$departTime.val()) {
+								return {
+									key: 'DepartTime',
+									element: $departTime.closest('th'),
+									options: 'select, input:visible'
+								};
+							}
+							return null;
 						};
 
-						// validate composer every second
-						// this timer terminated at Q.beforeRemove event (at the end)
-						state.cvTimerId = window.setInterval(function () {
-							_composerValidate();
-						}, 1000);
+						// show them what is still needed, and what would fill it in
+						var _pointOut = function (missing) {
+							var element = missing.element[0];
+							if (!element) {
+								return;
+							}
+							element.scrollIntoView({behavior: 'smooth', block: 'center'});
+							missing.element.removeClass('Travel_trips_flash');
+							void element.offsetWidth; // so the animation starts over
+							missing.element.addClass('Travel_trips_flash');
+							clearTimeout(tool.pointOutTimeout);
+							tool.pointOutTimeout = setTimeout(function () {
+								var targets = missing.element.find(missing.options)
+								.filter(':visible').get()
+								.filter(function (target) {
+									var rect = target.getBoundingClientRect();
+									return rect.top >= 0 && rect.bottom <= window.innerHeight;
+								}).slice(0, 4);
+								if (!targets.length) {
+									targets = [element];
+								}
+								Q.Text.get('Travel/content', function (err, text) {
+									Q.Pointer.hint(targets, {
+										tooltip: {
+											text: Q.getObject(['trips', 'Missing', missing.key], text),
+											className: '',
+											index: 0
+										},
+										show: {delay: 0}
+									});
+								});
+							}, 700);
+						};
 					}
 				});
 			},
@@ -1308,8 +1555,7 @@
 			},
 			Q: {
 				beforeRemove: function () {
-					// clear composer validation timer
-					clearInterval(this.state.cvTimerId);
+				clearTimeout(this.pointOutTimeout);
 				}
 			}
 		});
@@ -1399,7 +1645,8 @@
 		+ '			</tr>'
 		+ '			<tr>'
 		+ '				<th class="Travel_trips_vehicle">'
-		+ '					<img class="Travel_trips_vehiclePicture" alt="">'
+		+ '					<div class="Travel_trips_vehicles" style="display:none"></div>'
+		+ '					<div class="Travel_trips_vehiclePreview" style="display:none"></div>'
 		+ '					<select name="vehicleMake"><option value="" disabled selected>{{vehicle.Make}}</option></select>'
 		+ '					<select name="vehicleModel" disabled><option value="" disabled selected>{{vehicle.Model}}</option></select>'
 		+ '					<label>{{vehicle.Color}} <input type="color" name="vehicleColor" value="#c0c4cc"></label>'
@@ -1415,6 +1662,18 @@
 		+ '			<tr>'
 		+ '				<td colspan="2" class="Travel_trips_offer">'
 		+ '↩️ {{trip.maxDetour}}: {{{detourMax}}}'
+		+ '				</td>'
+		+ '			</tr>'
+		+ '			<tr class="Travel_trips_parking" style="display:none">'
+		+ '				<td colspan="2" class="Travel_trips_offer">'
+		+ '					🅿️ {{trips.ParkAt}} <select name="parking" style="max-width:100%"><option value="">{{trips.AtTheVenue}}</option></select>'
+		+ '					<small style="display:block">© OpenStreetMap contributors</small>'
+		+ '				</td>'
+		+ '			</tr>'
+		+ '			<tr>'
+		+ '				<td colspan="2" class="Travel_trips_offer Travel_trips_showRoute">'
+		+ '					<label><input type="checkbox" name="showRoute" checked> <b>{{trips.ShowRoute}}</b>'
+		+ '					<small style="display:block">{{trips.ShowRouteHelp}}</small></label>'
 		+ '				</td>'
 		+ '			</tr>'
 		+ '			<tr>'

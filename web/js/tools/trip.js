@@ -522,8 +522,8 @@
 									.activate();
 								if (fields.passenger) {
 									tool.showNotAttending();
-									tool.showVehicle(state.tripStream.getAttribute('vehicle'));
 								}
+								tool.showVehicle(state.tripStream.getAttribute('vehicle'));
 								if(fields.mapType == "Travel/navigation"){
 									navigation = state.navigation = tool.child('Travel_navigation', 'Travel/navigation');
 									navigation.state.onRefresh.add(function () {
@@ -961,12 +961,11 @@
 				var stream = tool.state.tripStream;
 				var element = tool.element.querySelector('.Travel_car_preview_tool');
 				if (!element) {
+					// the driver is already shown among the participants
 					element = Q.Tool.setUpElement('div', 'Travel/car/preview', {
-						vehicle: vehicle,
-						userId: stream.fields.publisherId,
-						height: 120
+						vehicle: vehicle
 					}, null, tool.prefix);
-					tool.$('.Travel_trip_actions').prepend(element);
+					tool.$('.Travel_trip_car').append(element);
 					Q.activate(element, _plate);
 				} else if (element.Q && element.Q('Travel/car/preview')) {
 					_plate.call(element.Q('Travel/car/preview'));
@@ -1689,7 +1688,10 @@
 
 	Q.Template.set('Travel/trip',
 		'<div class="Travel_trip_actions">'
-		+ '{{{tool "Travel/participants"}}}'
+		+ '<div class="Travel_trip_people">'
+		+ '	{{{tool "Travel/participants"}}}'
+		+ '	<div class="Travel_trip_car"></div>'
+		+ '</div>'
 		+ '{{#if driver}}'
 		+ '	<button class="Q_button" name="startDriving">{{trip.startDriving}}</button>'
 		+ '	<button class="Q_button" name="pickedUp">{{trip.pickUpName}}</button>'

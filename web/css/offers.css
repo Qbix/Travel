@@ -1,0 +1,27 @@
+.Travel_offers_tool { padding: 10px; box-sizing: border-box; text-align: left; }
+.Travel_offers_tool * { box-sizing: border-box; }
+.Travel_offers_panes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.Travel_offers_panes.Travel_offers_wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.Travel_offers_map, .Travel_offers_list { width: 100%; aspect-ratio: 1 / 1; max-height: min(72vh, calc(100vh - 150px)); border-radius: 14px; }
+.Travel_offers_map { background: #e8e8e8; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
+.Travel_offers_list { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 8px; background: #eef1f6; }
+.Travel_offers_tool h3 { margin: 4px 2px 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #667; }
+.Travel_offers_ride { position: relative; border: 2px solid transparent; border-left: 6px solid #ccc; border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; background: #fff; color: #222; box-shadow: 0 1px 5px rgba(20,30,60,.10); cursor: pointer; text-align: center; transition: box-shadow .2s, border-color .2s; }
+.Travel_offers_tool .Travel_offers_ride.Q_selected { background: #f2f7ff; color: #222; border-top-color: #2f6fed; border-right-color: #2f6fed; border-bottom-color: #2f6fed; box-shadow: 0 4px 16px rgba(47,111,237,.28); }
+.Travel_offers_mine { background: #fffaea; }
+.Travel_offers_tool .Travel_offers_mine.Q_selected { background: #fff6d8; }
+.Travel_offers_badge { display: inline-block; margin-bottom: 4px; padding: 2px 10px; border-radius: 10px; background: #ffd666; color: #4a3500; font-size: 12px; font-weight: bold; }
+.Travel_offers_ride .Users_avatar_tool { width: auto; margin: 0; }
+.Travel_offers_time { font-size: 14px; margin-top: 4px; }
+.Travel_offers_time b { color: #1d7a42; }
+.Travel_offers_time b.Travel_offers_long { color: #a85b00; }
+.Travel_offers_facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 6px; }
+.Travel_offers_facts span { padding: 2px 8px; border-radius: 9px; background: #f0f2f5; color: #445; font-size: 12px; line-height: 1.6; }
+.Travel_offers_tool .Travel_offers_open { margin-top: 8px; }
+.Travel_offers_note { text-align: center; color: #666; padding: 20px 10px; }
+.Travel_offers_tool .Travel_offers_need { display: block; width: 100%; margin-top: 10px; }
+.Travel_offers_dialog.Q_overlay .Q_dialog_slot, .Travel_offers_dialog .Q_dialog_slot { padding: 0; }
+.Q_dialog_container .Travel_offers_dialog.Q_overlay, .Travel_offers_dialog.Q_overlay { width: 96vw; max-width: 1040px; }
+
+/* the card's only button spans the card */
+.Travel_offers_tool button.Travel_offers_open { display: block; width: 100%; box-sizing: border-box; }

@@ -2,7 +2,7 @@
 	position: relative;
 	cursor: pointer;
 	margin: 0 13px;
-	height: 130px;
+	min-height: 90px;
 }
 .Travel_trip_preview_tool .Travel_trip_preview_title {
 	overflow: hidden;
@@ -11,7 +11,6 @@
 	background-image: url(../img/bg/stripes.png);
 	color: white;
 	font-size: 12px;
-	margin-top: 30px;
 }
 .Travel_trip_preview_tool .Travel_trip_preview_status {
 	float: right;
@@ -30,10 +29,11 @@
 }
 .Travel_trip_preview_tool .Streams_participants_tool {
 	position: relative;
-	top: -10px;
+	padding-top: 4px;
 }
 .Travel_trip_preview_tool .Streams_participants_tool .Users_avatar_tool img {
 	width: 33px;
 	height: 33px;
 }
+
 

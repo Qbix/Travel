@@ -22,6 +22,7 @@
 
 
 			Q.addStylesheet('{{Travel}}/css/trip.css', {slotName: 'Travel'});
+			Q.addStylesheet('{{Travel}}/css/car.css', {slotName: 'Travel'});
 
 			// call onInvoke handler
 			$te.off(Q.Pointer.fastclick)
@@ -86,6 +87,14 @@
 					return;
 				}*/
 
+				// the car was copied onto the trip, so whoever sees the trip sees it
+				var vehicle = stream.getAttribute('vehicle');
+				var carTool = vehicle
+					? Q.Tool.setUpElementHTML('div', 'Travel/car/preview', {
+						vehicle: vehicle,
+						noDrag: true
+					}, null, tool.prefix)
+					: '';
 				var participantsTool = Q.Tool.setUpElementHTML('div',
 					'Streams/participants',
 					{
@@ -123,6 +132,7 @@
 						status: status,
 						title: '<span>' + stream.fields.title.replace(":", ':</span>'),
 						participantsTool: participantsTool,
+						carTool: carTool,
 						label: label,
 						"Q/timestamp": {
 							time: showEndTime ? endTime : startTime
@@ -163,7 +173,10 @@
 		+   '{{{tool "Q/timestamp" capitalized=true}}}'
 		+ '</div>'
 		+ '</div>'
-		+ '{{{participantsTool}}}'
+		+ '<div class="Travel_trip_people">'
+		+   '{{{participantsTool}}}'
+		+   '<div class="Travel_trip_car">{{{carTool}}}</div>'
+		+ '</div>'
 	);
 
 })(Q, Q.jQuery, window);

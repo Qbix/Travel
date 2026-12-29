@@ -4,6 +4,7 @@ var document = window.document;
 var Travel = Q.Travel = Q.Travel || {};
 
 var VIEW_W = 320, VIEW_H = 200;
+var FRAME_RADIUS = 2.9, FRAME_HEIGHT = 2.0; // room for the biggest pickup or SUV
 var PITCH = 0.32;              // camera looks down by this many radians
 var START_YAW = -0.62;         // three quarter view from behind, so the plate shows
 var SPIN = 0.35;               // radians per second
@@ -27,37 +28,45 @@ function lowerBody(rear, nose, sill, belt, cowl, hood) {
 	];
 }
 
+/*
+ * Sizes are in metres, taken from a well known car of each kind: sedan like a
+ * Toyota Camry, hatchback like a VW Golf, coupe like a BMW 4 Series,
+ * convertible like a Mazda MX-5, wagon like a Volvo V60, crossover like a
+ * Toyota RAV4, suv like a Chevrolet Tahoe, pickup like a Ford F-150 SuperCrew,
+ * minivan like a Honda Odyssey, van like a Ford Transit. The last number of
+ * cab is the height of the roof.
+ */
 var SPECS = {
-	sedan: { w: 0.9, wheel: 0.36, axles: [-1.5, 1.45], sill: 0.3, belt: 0.95,
-		lower: lowerBody(-2.4, 2.35, 0.3, 0.95, 0.95, 0.8),
-		cab: [-1.45, -0.8, 0.3, 1.05, 1.5], panes: [-0.2] },
-	hatchback: { w: 0.88, wheel: 0.35, axles: [-1.2, 1.25], sill: 0.28, belt: 0.93,
-		lower: lowerBody(-1.7, 2.0, 0.28, 0.93, 0.85, 0.76),
-		cab: [-1.7, -1.25, 0.05, 0.95, 1.52], panes: [-0.45] },
-	coupe: { w: 0.93, wheel: 0.36, axles: [-1.45, 1.5], sill: 0.25, belt: 0.86,
-		lower: lowerBody(-2.25, 2.4, 0.25, 0.86, 0.6, 0.72),
-		cab: [-1.85, -0.55, 0.0, 0.7, 1.25], panes: [] },
-	convertible: { w: 0.92, wheel: 0.36, axles: [-1.4, 1.45], sill: 0.25, belt: 0.88,
-		lower: lowerBody(-2.2, 2.3, 0.25, 0.88, 0.75, 0.73),
-		cab: null, mirrorX: 0.55 },
-	wagon: { w: 0.9, wheel: 0.36, axles: [-1.55, 1.5], sill: 0.3, belt: 0.95,
-		lower: lowerBody(-2.5, 2.4, 0.3, 0.95, 1.0, 0.8),
-		cab: [-2.45, -2.3, 0.3, 1.05, 1.55], panes: [-1.4, -0.3], rails: true },
-	crossover: { w: 0.94, wheel: 0.41, axles: [-1.35, 1.4], sill: 0.42, belt: 1.12,
-		lower: lowerBody(-2.1, 2.2, 0.42, 1.12, 0.95, 0.95),
-		cab: [-2.05, -1.35, 0.15, 1.05, 1.76], panes: [-1.15, -0.2], cladding: true },
-	suv: { w: 1.0, wheel: 0.45, axles: [-1.5, 1.55], sill: 0.48, belt: 1.22,
-		lower: lowerBody(-2.4, 2.4, 0.48, 1.22, 1.05, 1.13),
-		cab: [-2.38, -2.34, 0.6, 1.05, 2.12], panes: [-1.3, -0.25], rails: true, cladding: true },
-	pickup: { w: 0.99, wheel: 0.45, axles: [-1.85, 1.85], sill: 0.48, belt: 1.18,
-		lower: lowerBody(-2.9, 2.75, 0.48, 1.18, 1.35, 1.08),
-		cab: [-0.55, -0.48, 0.75, 1.35, 2.02], panes: [0.15], bed: [-2.72, -0.68] },
-	minivan: { w: 0.99, wheel: 0.37, axles: [-1.6, 1.6], sill: 0.32, belt: 1.05,
-		lower: lowerBody(-2.5, 2.55, 0.32, 1.05, 1.85, 0.82),
-		cab: [-2.48, -2.25, 0.55, 1.85, 1.9], panes: [-1.35, -0.15, 0.85], slider: true },
-	van: { w: 1.03, wheel: 0.39, axles: [-1.75, 1.95], sill: 0.4, belt: 1.18,
-		lower: lowerBody(-2.75, 2.75, 0.4, 1.18, 2.25, 0.98),
-		cab: [-2.75, -2.73, 1.55, 2.25, 2.55], panes: [0.75], solidBefore: 0.75, barnDoors: true },
+	sedan: { w: 0.92, wheel: 0.34, axles: [-1.39, 1.43], sill: 0.27, belt: 0.93,
+		lower: lowerBody(-2.44, 2.45, 0.27, 0.93, 0.98, 0.79),
+		cab: [-1.55, -0.85, 0.28, 1.08, 1.45], panes: [-0.2] },
+	hatchback: { w: 0.89, wheel: 0.32, axles: [-1.33, 1.29], sill: 0.25, belt: 0.93,
+		lower: lowerBody(-2.08, 2.2, 0.25, 0.93, 0.98, 0.76),
+		cab: [-2.06, -1.72, 0.2, 1.08, 1.47], panes: [-0.55] },
+	coupe: { w: 0.93, wheel: 0.34, axles: [-1.38, 1.47], sill: 0.23, belt: 0.87,
+		lower: lowerBody(-2.35, 2.42, 0.23, 0.87, 0.7, 0.72),
+		cab: [-1.9, -0.62, -0.02, 0.8, 1.37], panes: [] },
+	convertible: { w: 0.87, wheel: 0.31, axles: [-1.12, 1.19], sill: 0.21, belt: 0.82,
+		lower: lowerBody(-1.95, 1.97, 0.21, 0.82, 0.5, 0.67),
+		cab: null, mirrorX: 0.38 },
+	wagon: { w: 0.92, wheel: 0.34, axles: [-1.45, 1.42], sill: 0.27, belt: 0.94,
+		lower: lowerBody(-2.38, 2.39, 0.27, 0.94, 1.0, 0.8),
+		cab: [-2.35, -2.12, 0.28, 1.1, 1.47], panes: [-1.4, -0.3], rails: true },
+	crossover: { w: 0.93, wheel: 0.37, axles: [-1.33, 1.36], sill: 0.4, belt: 1.1,
+		lower: lowerBody(-2.28, 2.32, 0.4, 1.1, 1.08, 0.99),
+		cab: [-2.24, -1.82, 0.42, 1.14, 1.7], panes: [-1.15, -0.15], cladding: true },
+	suv: { w: 1.03, wheel: 0.42, axles: [-1.52, 1.55], sill: 0.48, belt: 1.27,
+		lower: lowerBody(-2.66, 2.69, 0.48, 1.27, 1.22, 1.18),
+		cab: [-2.63, -2.56, 0.78, 1.18, 1.96], panes: [-1.45, -0.3], rails: true, cladding: true },
+	pickup: { w: 1.02, wheel: 0.43, axles: [-1.85, 1.84], sill: 0.52, belt: 1.3,
+		lower: lowerBody(-2.95, 2.94, 0.52, 1.3, 1.4, 1.23),
+		cab: [-0.6, -0.53, 0.88, 1.42, 1.97], panes: [0.15], bed: [-2.78, -0.73] },
+	minivan: { w: 1.0, wheel: 0.35, axles: [-1.52, 1.48], sill: 0.28, belt: 1.03,
+		lower: lowerBody(-2.6, 2.6, 0.28, 1.03, 1.8, 0.83),
+		cab: [-2.57, -2.33, 0.65, 1.8, 1.76], panes: [-1.45, -0.25, 0.75], slider: true },
+	van: { w: 1.03, wheel: 0.36, axles: [-1.65, 1.95], sill: 0.4, belt: 1.18,
+		lower: lowerBody(-2.75, 2.78, 0.4, 1.18, 2.25, 0.98),
+		cab: [-2.75, -2.73, 1.55, 2.25, 2.5], panes: [0.75], solidBefore: 0.75, barnDoors: true },
 	bus: { w: 1.2, wheel: 0.52, axles: [-2.7, 2.6], sill: 0.48, belt: 1.5,
 		lower: [[-4.2, 0.48], [-4.2, 1.5], [4.2, 1.5], [4.2, 0.48]],
 		cab: [-4.2, -4.12, 4.0, 4.2, 3.05], panes: [-3.15, -2.1, -1.05, 0, 1.05, 2.1, 3.05],
@@ -113,42 +122,160 @@ function solid(faces, color) {
 	};
 }
 
+var ARC = 5; // points along each rounded corner
+var RINGS = 3; // steps in the rounding between the body and its sides
+
+// move every edge of a convex polygon inward by d
+function inset(points, d) {
+	var turn = 0;
+	points.forEach(function (p, i) {
+		var q = points[(i + 1) % points.length];
+		turn += p[0] * q[1] - q[0] * p[1];
+	});
+	var side = turn > 0 ? 1 : -1;
+	var lines = points.map(function (p, i) {
+		var q = points[(i + 1) % points.length];
+		var dx = q[0] - p[0], dy = q[1] - p[1], l = Math.sqrt(dx * dx + dy * dy);
+		return { x: p[0] - side * dy / l * d, y: p[1] + side * dx / l * d, dx: dx / l, dy: dy / l };
+	});
+	return lines.map(function (b, i) {
+		var a = lines[(i + lines.length - 1) % lines.length];
+		var den = a.dx * b.dy - a.dy * b.dx;
+		if (Math.abs(den) < 1e-6) {
+			return [b.x, b.y];
+		}
+		var t = ((b.x - a.x) * b.dy - (b.y - a.y) * b.dx) / den;
+		return [a.x + a.dx * t, a.y + a.dy * t];
+	});
+}
+
+// replace every corner with a curve, reaching radii[i] along both of its edges
+function rounded(points, radii, less) {
+	var result = [];
+	points.forEach(function (v, i) {
+		var ends = [points[(i + points.length - 1) % points.length], points[(i + 1) % points.length]]
+		.map(function (n) {
+			var dx = n[0] - v[0], dy = n[1] - v[1], l = Math.sqrt(dx * dx + dy * dy);
+			var t = Math.max(0.004, Math.min((radii[i] || 0) - less, l * 0.46)) / l;
+			return [v[0] + dx * t, v[1] + dy * t];
+		});
+		for (var j = 0; j < ARC; ++j) {
+			var k = j / (ARC - 1);
+			result.push([0, 1].map(function (c) {
+				return lerp(lerp(ends[0][c], v[c], k), lerp(v[c], ends[1][c], k), k);
+			}));
+		}
+	});
+	return result;
+}
+
+// the part of a polygon that lies within a convex one
+function clipWithin(points, within) {
+	var turn = 0;
+	within.forEach(function (p, i) {
+		var q = within[(i + 1) % within.length];
+		turn += p[0] * q[1] - q[0] * p[1];
+	});
+	within.forEach(function (a, i) {
+		var b = within[(i + 1) % within.length];
+		var f = function (p) {
+			return (turn > 0 ? 1 : -1) * ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]));
+		};
+		var result = [];
+		points.forEach(function (p, j) {
+			var q = points[(j + 1) % points.length];
+			var dp = f(p), dq = f(q);
+			if (dp >= 0) {
+				result.push(p);
+			}
+			if ((dp < 0) !== (dq < 0)) {
+				var t = dp / (dp - dq);
+				result.push([lerp(p[0], q[0], t), lerp(p[1], q[1], t)]);
+			}
+		});
+		points = result;
+	});
+	return points;
+}
+
 /*
  * Extrude a convex side profile across the car. width(y) must be linear in y.
- * faces[0] is the right side, faces[1] the left side,
- * faces[2 + i] spans the profile edge from point i to point i + 1.
+ * options.radii rounds the corners of the profile, options.bevel rounds the
+ * edges between the body and its sides, options.under colors the underside.
+ * faces[0] is the right side, faces[1] the left side.
  */
-function prism(profile, width, color) {
-	var faces = [
-		profile.map(function (p) { return [p[0], p[1], width(p[1])]; }),
-		profile.map(function (p) { return [p[0], p[1], -width(p[1])]; })
-	];
-	profile.forEach(function (p, i) {
-		var q = profile[(i + 1) % profile.length];
-		faces.push([
-			[p[0], p[1], -width(p[1])], [p[0], p[1], width(p[1])],
-			[q[0], q[1], width(q[1])], [q[0], q[1], -width(q[1])]
-		]);
+function prism(profile, width, color, options) {
+	options = options || {};
+	var radii = options.radii || [], bevel = options.bevel || 0;
+	var rings = [], count = bevel ? RINGS : 1;
+	for (var k = 0; k < count; ++k) {
+		var angle = count > 1 ? k / (count - 1) * Math.PI / 2 : 0;
+		var d = bevel * (1 - Math.cos(angle));
+		rings.push({
+			points: rounded(d ? inset(profile, d) : profile, radii, d),
+			out: bevel ? bevel * (1 - Math.sin(angle)) : 0
+		});
+	}
+	var at = function (ring, j, sign) {
+		var p = ring.points[j % ring.points.length];
+		return [p[0], p[1], sign * (width(p[1]) - ring.out)];
+	};
+	var edge = rings[0], side = rings[count - 1];
+	var length = edge.points.length;
+	var faces = [1, -1].map(function (sign) {
+		return side.points.map(function (p, j) { return at(side, j, sign); });
 	});
+	var under = [], flat = [];
+	// the flat part of edge i of the profile runs between its two curved corners
+	var flatStart = function (i) { return i * ARC + ARC - 1; };
+	for (var j = 0; j < length; ++j) {
+		var i = Math.floor(j / ARC);
+		if (j === flatStart(i)) {
+			flat[i] = faces.length;
+		}
+		if (options.under && i === profile.length - 1) {
+			under.push(faces.length);
+		}
+		faces.push([at(edge, j, -1), at(edge, j, 1), at(edge, j + 1, 1), at(edge, j + 1, -1)]);
+		[1, -1].forEach(function (sign) {
+			for (var r = 0; r < count - 1; ++r) {
+				faces.push([
+					at(rings[r], j, sign), at(rings[r+1], j, sign),
+					at(rings[r+1], j + 1, sign), at(rings[r], j + 1, sign)
+				]);
+			}
+		});
+	}
 	var s = solid(faces, color);
+	s.faces.forEach(function (f) { f.smooth = true; });
+	under.forEach(function (n) { s.faces[n].color = options.under; });
+	var outline = side.points;
 	s.side = function (sign, points, c) {
+		var clipped = clipWithin(points.map(function (p) { return [p[0], p[1]]; }), outline);
+		if (clipped.length < 3) {
+			return;
+		}
 		s.faces[sign > 0 ? 0 : 1].decals.push({
 			color: c,
-			points: points.map(function (p) { return [p[0], p[1], sign * width(p[1])]; })
+			points: clipped.map(function (p) { return [p[0], p[1], sign * width(p[1])]; })
 		});
 	};
 	// u runs from the left side (0) to the right side (1), v along the edge (0 to 1)
-	s.point = function (edge, u, v) {
-		var p = profile[edge], q = profile[(edge + 1) % profile.length];
-		var x = lerp(p[0], q[0], v), y = lerp(p[1], q[1], v);
-		return [x, y, lerp(-width(y), width(y), u)];
+	s.point = function (i, u, v) {
+		var p = edge.points[flatStart(i)], q = edge.points[(flatStart(i) + 1) % length];
+		var x = lerp(p[0], q[0], v), y = lerp(p[1], q[1], v), w = width(y) - edge.out;
+		return [x, y, lerp(-w, w, u)];
 	};
-	s.patch = function (edge, u0, v0, u1, v1, c) {
+	s.patch = function (i, u0, v0, u1, v1, c) {
 		var d = { color: c, points: [
-			s.point(edge, u0, v0), s.point(edge, u1, v0), s.point(edge, u1, v1), s.point(edge, u0, v1)
+			s.point(i, u0, v0), s.point(i, u1, v0), s.point(i, u1, v1), s.point(i, u0, v1)
 		] };
-		s.faces[2 + edge].decals.push(d);
+		s.faces[flat[i]].decals.push(d);
 		return d;
+	};
+	// draw on top of the flat part of an edge
+	s.decal = function (i, d) {
+		s.faces[flat[i]].decals.push(d);
 	};
 	return s;
 }
@@ -244,12 +371,18 @@ function build(type, paint) {
 	var spec = SPECS[type] || SPECS.sedan;
 	var w = spec.w, belt = spec.belt, sill = spec.sill, r = spec.wheel;
 	var model = { inner: [], wheels: [], lower: null, mirrors: [], upper: [], top: [], plate: null };
-	var body = model.lower = prism(spec.lower, function () { return w; }, paint);
+	var isBus = !!spec.busDoor, isTruck = !!spec.cargo;
+	var round = isBus || isTruck ? 0.6 : 1; // the working vehicles are squarer
+	// corners, from the rear bottom up over the top to the front bottom
+	var radii = (spec.lower.length === 7 ? [0.14, 0.2, 0.3, 0.3, 0.5, 0.24, 0.16]
+		: [0.14, 0.34, 0.34, 0.14, 0.14]).map(function (r) { return r * round; });
+	var body = model.lower = prism(spec.lower, function () { return w; }, paint, {
+		radii: radii, bevel: 0.15 * round, under: DARK
+	});
 	var rearX = spec.lower[0][0], noseX = spec.lower[spec.lower.length - 1][0];
 	var last = spec.lower.length - 1;
 	var rearEdge = 0; // edge from the rear bottom to the rear top
 	var frontEdge = last - 1; // the vertical face of the nose
-	var isTruck = !!spec.cargo, isBus = !!spec.busDoor;
 
 	[1, -1].forEach(function (s) {
 		if (spec.cladding) {
@@ -288,12 +421,12 @@ function build(type, paint) {
 		}
 		// lamps seen from the side
 		if (!isTruck) {
-			body.side(s, [[rearX, belt - 0.32], [rearX + 0.14, belt - 0.32],
-				[rearX + 0.14, belt - 0.12], [rearX, belt - 0.12]], TAIL);
+			body.side(s, [[rearX, belt - 0.31], [rearX + 0.42, belt - 0.27],
+				[rearX + 0.42, belt - 0.16], [rearX, belt - 0.13]], TAIL);
 		}
 		var hoodY = spec.lower[frontEdge][1];
-		body.side(s, [[noseX - 0.2, hoodY - 0.14], [noseX, hoodY - 0.14],
-			[noseX, hoodY - 0.02], [noseX - 0.2, hoodY - 0.02]], HEAD);
+		body.side(s, [[noseX - 0.42, hoodY - 0.08], [noseX, hoodY - 0.17],
+			[noseX, hoodY - 0.04], [noseX - 0.4, hoodY - 0.02]], HEAD);
 	});
 
 	// front: grille, bumper, headlights. v runs downwards on the nose
@@ -303,8 +436,8 @@ function build(type, paint) {
 	body.patch(frontEdge, 0, 0.7, 1, 1, DARK);
 	// rear: bumper, tail lights. v runs upwards
 	body.patch(rearEdge, 0, 0, 1, 0.22, DARK);
-	body.patch(rearEdge, 0.02, 0.58, 0.17, 0.96, TAIL);
-	body.patch(rearEdge, 0.83, 0.58, 0.98, 0.96, TAIL);
+	body.patch(rearEdge, 0, 0.42, 0.21, 1, TAIL);
+	body.patch(rearEdge, 0.79, 0.42, 1, 1, TAIL);
 	if (spec.bed) {
 		body.patch(rearEdge, 0.2, 0.86, 0.8, 0.9, DARK);
 	}
@@ -333,8 +466,9 @@ function build(type, paint) {
 		body.patch(hoodEdge, 0.785, 0.05, 0.8, 0.95, DARK);
 	}
 	var deck = function (x0, x1, u0, u1, color) {
-		var z0 = lerp(-w, w, u0), z1 = lerp(-w, w, u1);
-		body.faces[2 + 2].decals.push({ color: color, points: [
+		var inner = w - 0.15;
+		var z0 = lerp(-inner, inner, u0), z1 = lerp(-inner, inner, u1);
+		body.decal(2, { color: color, points: [
 			[x0, belt, z0], [x1, belt, z0], [x1, belt, z1], [x0, belt, z1]
 		] });
 	};
@@ -351,7 +485,8 @@ function build(type, paint) {
 		var cabin = prism(
 			[[c[0], belt], [c[1], roof], [c[2], roof], [c[3], belt]],
 			function (y) { return lerp(wb, wt, (y - belt) / (roof - belt)); },
-			paint
+			paint,
+			{ radii: [0.1, 0.45, 0.45, 0.1].map(function (r) { return r * round; }), bevel: 0.14 * round }
 		);
 		sideGlass(cabin, spec);
 		cabin.patch(2, 0.06, 0.08, 0.94, 0.92, GLASS); // windshield
@@ -404,7 +539,7 @@ function build(type, paint) {
 	if (spec.cargo) {
 		var g = spec.cargo, gw = spec.cargo[3];
 		var cargo = prism([[g[0], belt], [g[0], g[2]], [g[1], g[2]], [g[1], belt]],
-			function () { return gw; }, paint);
+			function () { return gw; }, paint, { radii: [0.06, 0.2, 0.2, 0.06], bevel: 0.09 });
 		[1, -1].forEach(function (s) {
 			for (var x = g[0] + 0.55; x < g[1] - 0.3; x += 0.6) {
 				cargo.side(s, [[x, belt + 0.1], [x + 0.04, belt + 0.1], [x + 0.04, g[2] - 0.1], [x, g[2] - 0.1]], 'rgba(0,0,0,0.25)');
@@ -468,9 +603,12 @@ Travel.carModel = function (svg, type, color, plate) {
 	var model = build(type, color);
 	var p = PITCH, cp = Math.cos(p), sp = Math.sin(p);
 	var radius = Math.sqrt(model.halfLength * model.halfLength + model.halfWidth * model.halfWidth);
+	// cars are all drawn to one scale, so a big one looks bigger than a small
+	// one; only those too big for the frame are shrunk to fit
 	var zoom = Math.min(
-		VIEW_W / (radius * 2.02),
-		VIEW_H / ((model.height * cp + radius * 2 * sp) * 1.06)
+		VIEW_W / (Math.max(radius, FRAME_RADIUS) * 2.02),
+		VIEW_H / ((Math.max(model.height, FRAME_HEIGHT) * cp
+			+ Math.max(radius, FRAME_RADIUS) * 2 * sp) * 1.06)
 	);
 
 	svg.setAttribute('width', VIEW_W);
@@ -491,7 +629,8 @@ Travel.carModel = function (svg, type, color, plate) {
 		return g;
 	}
 
-	function shape(g, points, normal, base, edged) {
+	// smooth faces are outlined in their own color, so their seams don't show
+	function shape(g, points, normal, base, edged, smooth) {
 		var s = new Zdog.Shape({
 			addTo: g,
 			path: points.map(zpoint),
@@ -501,7 +640,7 @@ Travel.carModel = function (svg, type, color, plate) {
 			stroke: edged ? 1.1 / zoom : false,
 			color: base
 		});
-		var record = { shape: s, normal: normal, base: base, edged: edged };
+		var record = { shape: s, normal: normal, base: base, edged: edged, smooth: smooth };
 		shapes.push(record);
 		return record;
 	}
@@ -510,7 +649,7 @@ Travel.carModel = function (svg, type, color, plate) {
 	function addSolid(s, isLower) {
 		var g = group();
 		s.faces.forEach(function (f) {
-			shape(g, f.points, f.normal, f.color, true);
+			shape(g, f.points, f.normal, f.color, true, f.smooth);
 			f.decals.forEach(function (d) {
 				shape(g, d.points, f.normal, d.color, false);
 			});
@@ -601,7 +740,7 @@ Travel.carModel = function (svg, type, color, plate) {
 				rec.shape.color = mix(shaded, shaded, 0);
 				var luma = 0.3 * shaded[0] + 0.6 * shaded[1] + 0.1 * shaded[2];
 				// outline: lighter on dark paint and darker on light paint
-				rec.edge = luma < 70 ? mix(shaded, [255, 255, 255], 0.28) : mix(shaded, [0, 0, 0], 0.35);
+				rec.edge = rec.smooth ? rec.shape.color : luma < 70 ? mix(shaded, [255, 255, 255], 0.28) : mix(shaded, [0, 0, 0], 0.35);
 			});
 			illo.updateRenderGraph();
 			shapes.forEach(function (rec) {

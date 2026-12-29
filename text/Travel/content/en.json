@@ -132,7 +132,38 @@
         "WhereToDrop": "Where to drop you off?",
         "Recurring": "Recurring",
         "locationSubscribeNotice": "You will be notified when new trips are posted.",
-        "locationUnsubscribeNotice": "Stop being notified when new trips are posted."
+        "locationUnsubscribeNotice": "Stop being notified when new trips are posted.",
+        "Missing": {
+            "Direction": "Offer a ride there, back, or both",
+            "FromLocation": "Choose where you are leaving from",
+            "ToLocation": "Choose where you are going",
+            "ArriveTime": "Choose when you want to arrive",
+            "DepartTime": "Choose when you want to leave"
+        },
+        "ParkAt": "Park at",
+        "AtTheVenue": "No lot, go to the event",
+        "ShowRoute": "Show my route to attendees",
+        "ShowRouteHelp": "People going can see the way you go, without the stretch near home."
+    },
+    "offers": {
+        "Title": "Offered rides",
+        "ViewRide": "View ride",
+        "YouDrive": "You're driving",
+        "OfferedRides": "See offered rides ({{count}})",
+        "None": "No rides are offered yet.",
+        "Count": "Rides offered: {{count}}",
+        "OnlyGoing": "Rides offered: {{count}}. Say you are going, or might, to see them.",
+        "ToEvent": "To the event",
+        "FromEvent": "From the event",
+        "Arrives": "arrives {{time}}",
+        "Leaves": "leaves {{time}}",
+        "Seats": "{{seats}} of {{total}} seats free",
+        "Detour": "up to {{amount}} {{unit}} out of the way",
+        "units": {"minutes": "min", "miles": "miles", "mi": "miles", "kilometers": "km", "km": "km"},
+        "ParksAt": "parks at {{name}}",
+        "NoRoute": "route not shared",
+        "JustOnce": "Just this once",
+        "Repeats": "Repeats: {{days}}"
     },
     "navigation": {
         "loadingNavigation": "Loading navigation...",
@@ -180,6 +211,9 @@
     },
 	"vehicle": {
 		"Plate": "License plate",
+		"Another": "+ Another car",
+		"Remove": "Remove this car",
+		"RemoveConfirm": "Remove this car from your saved cars? Rides you already offered keep it.",
 		"Make": "Car make",
 		"Model": "Model",
 		"Color": "Color",

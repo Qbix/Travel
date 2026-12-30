@@ -63,7 +63,7 @@
 			publisherId: null,
 			streamName: null,
 			hideIfMaxParticipants: true,
-			note: '', // shown above the participants, with the car
+			note: '', // shown at the top, beside the car
 			showPlate: false, // only the driver and riders may see it
 			asking: [], // ids of people waiting for approval, shown faded
 			onInvoke: new Q.Event(),
@@ -198,18 +198,18 @@
 	);
 
 	Q.Template.set('Travel/trip/preview',
-		'<div class="Travel_trip_preview_title">'
+		// the car and terms come first, then where the ride goes
+		'<div class="Travel_trip_ride">'
+		+   '{{{carTool}}}'
+		+   '{{#if note}}<div class="Travel_trip_note">{{note}}</div>{{/if}}'
+		+ '</div>'
+		+ '<div class="Travel_trip_preview_title">'
 		+ '<div class="Travel_trip_preview_titleContent">{{{title}}}</div>'
 		+ '<div class="Travel_trip_preview_status basic32 {{{status}}}"></div>'
 		+ '<div class="Travel_trip_preview_time">'
 		+   '<span>{{label}}</span>'
 		+   '{{{tool "Q/timestamp" capitalized=true}}}'
 		+ '</div>'
-		+ '</div>'
-		// the car and terms belong to this ride, so they sit under its title
-		+ '<div class="Travel_trip_ride">'
-		+   '{{{carTool}}}'
-		+   '{{#if note}}<div class="Travel_trip_note">{{note}}</div>{{/if}}'
 		+ '</div>'
 		+ '{{{participantsTool}}}'
 	);

@@ -6,9 +6,10 @@
 /**
  * Riders ask for a seat, and the driver accepts them, either by hand or automatically.
  *
- * Requests are kept in a stream of their own for each trip, which only the server reads,
- * because they hold people's addresses. Someone who has only asked isn't a participant
- * of the trip and their address isn't in its route.
+ * Requests are rows of Streams_Request for the trip's stream. The pickup address is in
+ * the row's "extra", which only the server reads, and not in the messages about the request.
+ * Someone who has only asked isn't a participant of the trip and their address isn't
+ * in its route. A rider the driver removed has a rejected row with "removed" in its extra.
  *
  * Everything that changes who is in a ride happens under one lock per event and direction,
  * so two drivers can't both accept the same rider, or one take more riders than fit.
@@ -73,9 +74,9 @@ class Travel_Request
 			if (self::seated($trip, $userId)) {
 				return 'waiting';
 			}
-			$data = self::read($trip);
-			$invited = self::invited($trip, $userId, $data);
-			if (isset($data['removed'][$userId]) and !$invited) {
+			$request = self::fetch($trip, $userId);
+			$invited = self::invited($trip, $userId, $request);
+			if (self::wasRemoved($request) and !$invited) {
 				throw new Travel_Exception_Removed();
 			}
 			foreach (self::competing($trip) as $other) {
@@ -98,9 +99,12 @@ class Travel_Request
 				self::seat($trip, $userId, $place);
 				return 'waiting';
 			}
-			$already = (Q::ifset($data, 'requests', $userId, 'state', null) === 'requested');
-			$data['requests'][$userId] = $place + array('state' => 'requested', 'time' => time());
-			self::write($trip, $data);
+			$already = ($request and $request->isPending());
+			Streams::request($trip->publisherId, $trip->name, array(
+				'userId' => $userId,
+				'writeLevel' => 'join',
+				'extra' => $place
+			));
 			if (!$already) {
 				self::notify($trip, $trip->publisherId, $userId, 'Travel/trip/request', array(
 					'passengerName' => self::name($userId)
@@ -122,15 +126,15 @@ class Travel_Request
 			if (self::seated($trip, $userId)) {
 				return 'waiting';
 			}
-			$data = self::read($trip);
-			$request = Q::ifset($data, 'requests', $userId, null);
-			if (!$request or $request['state'] !== 'requested') {
+			$request = self::fetch($trip, $userId);
+			if (!$request or !$request->isPending()) {
 				throw new Travel_Exception_RideUnavailable(array(
 					'reason' => 'this rider is no longer asking for a seat'
 				));
 			}
-			self::checkFits($trip, $userId, $request);
-			self::seat($trip, $userId, $request);
+			$place = $request->getAllExtras();
+			self::checkFits($trip, $userId, $place);
+			self::seat($trip, $userId, $place);
 			self::notify($trip, $userId, $trip->publisherId, 'Travel/trip/accepted');
 			return 'waiting';
 		});
@@ -144,12 +148,11 @@ class Travel_Request
 	static function decline($trip, $userId)
 	{
 		self::locked($trip, function ($trip) use ($userId) {
-			$data = self::read($trip);
-			if (Q::ifset($data, 'requests', $userId, 'state', null) !== 'requested') {
+			$request = self::fetch($trip, $userId);
+			if (!$request or !$request->isPending()) {
 				return;
 			}
-			$data['requests'][$userId] = array('state' => 'declined', 'time' => time());
-			self::write($trip, $data);
+			self::reject($trip, $userId);
 			self::notify($trip, $userId, $trip->publisherId, 'Travel/trip/declined', self::eventLink($trip));
 		});
 	}
@@ -162,12 +165,10 @@ class Travel_Request
 	static function cancel($trip, $userId)
 	{
 		self::locked($trip, function ($trip) use ($userId) {
-			$data = self::read($trip);
-			if (!isset($data['requests'][$userId])) {
-				return;
+			$request = self::fetch($trip, $userId);
+			if ($request and !self::wasRemoved($request)) {
+				$request->remove();
 			}
-			unset($data['requests'][$userId]);
-			self::write($trip, $data);
 		});
 	}
 
@@ -183,11 +184,19 @@ class Travel_Request
 			if (!self::seated($trip, $userId)) {
 				return self::decline($trip, $userId);
 			}
-			$data = self::read($trip);
+			$request = self::fetch($trip, $userId);
+			if (!$request) {
+				$request = new Streams_Request();
+				$request->publisherId = $trip->publisherId;
+				$request->streamName = $trip->name;
+				$request->userId = $userId;
+			}
+			$request->state = 'rejected';
 			// invitations they already have don't count anymore
-			$data['removed'][$userId] = self::invitations($trip, $userId);
-			unset($data['requests'][$userId]);
-			self::write($trip, $data);
+			$request->extra = Q::json_encode(array(
+				'removed' => self::invitations($trip, $userId)
+			));
+			$request->save();
 			Travel_Trip::leave($trip, $userId);
 			self::notify($trip, $userId, $trip->publisherId, 'Travel/trip/removed', self::eventLink($trip));
 		});
@@ -226,17 +235,21 @@ class Travel_Request
 	 * Requests waiting for the driver, oldest first
 	 * @method pending
 	 * @static
-	 * @return {array} userId => array("latitude", "longitude", "venue", "time")
+	 * @return {array} userId => array("latitude", "longitude", "venue")
 	 */
 	static function pending($trip)
 	{
-		$data = self::read($trip);
-		$result = array_filter(Q::ifset($data, 'requests', array()), function ($r) {
-			return $r['state'] === 'requested';
-		});
-		uasort($result, function ($a, $b) {
-			return $a['time'] - $b['time'];
-		});
+		$rows = Streams_Request::select()->where(array(
+			'publisherId' => $trip->publisherId,
+			'streamName' => $trip->name,
+			'state' => 'pending'
+		))->orderBy('insertedTime', true)->ignoreCache()->fetchDbRows();
+		$result = array();
+		foreach ($rows as $row) {
+			if ($row->isPending()) {
+				$result[$row->userId] = $row->getAllExtras();
+			}
+		}
 		return $result;
 	}
 
@@ -257,11 +270,17 @@ class Travel_Request
 		if ($state = self::seated($trip, $userId)) {
 			return $state;
 		}
-		$data = self::read($trip);
-		if (isset($data['removed'][$userId]) and !self::invited($trip, $userId, $data)) {
-			return 'removed';
+		$request = self::fetch($trip, $userId);
+		if (!$request) {
+			return '';
 		}
-		return Q::ifset($data, 'requests', $userId, 'state', '');
+		if (self::wasRemoved($request)) {
+			return self::invited($trip, $userId, $request) ? '' : 'removed';
+		}
+		if ($request->isPending()) {
+			return 'requested';
+		}
+		return $request->state === 'rejected' ? 'declined' : '';
 	}
 
 	/**
@@ -357,12 +376,10 @@ class Travel_Request
 	static function close($trip, $type)
 	{
 		self::locked($trip, function ($trip) use ($type) {
-			$data = self::read($trip);
-			foreach (self::pending($trip) as $userId => $request) {
-				$data['requests'][$userId] = array('state' => 'declined', 'time' => time());
+			foreach (self::pending($trip) as $userId => $place) {
+				self::reject($trip, $userId);
 				self::notify($trip, $userId, $trip->publisherId, $type, self::eventLink($trip));
 			}
-			self::write($trip, $data);
 		});
 	}
 
@@ -374,13 +391,12 @@ class Travel_Request
 	static function withdraw($trip, $userId)
 	{
 		foreach (self::competing($trip) as $other) {
-			$data = self::read($other);
-			if (!isset($data['requests'][$userId])) {
+			$request = self::fetch($other, $userId);
+			if (!$request or self::wasRemoved($request)) {
 				continue;
 			}
-			$wasPending = ($data['requests'][$userId]['state'] === 'requested');
-			unset($data['requests'][$userId]);
-			self::write($other, $data);
+			$wasPending = $request->isPending();
+			$request->remove();
 			if ($wasPending) {
 				self::notify($other, $other->publisherId, $userId, 'Travel/trip/withdrawn', array(
 					'passengerName' => self::name($userId)
@@ -546,9 +562,16 @@ class Travel_Request
 			'longitude' => $place['longitude'],
 			'venue' => Q::ifset($place, 'venue', '')
 		));
-		$data = self::read($trip);
-		unset($data['requests'][$userId], $data['removed'][$userId]);
-		self::write($trip, $data);
+		$request = self::fetch($trip, $userId);
+		if ($request and $request->isPending()) {
+			$granted = Streams::grantRequest($trip->publisherId, $trip->name, $userId, array(
+				'asUserId' => $trip->publisherId,
+				'skipAccess' => true
+			));
+			self::forgetPlace($granted);
+		} else if ($request) {
+			$request->remove(); // they were declined or removed before
+		}
 		self::withdraw($trip, $userId);
 	}
 
@@ -582,11 +605,11 @@ class Travel_Request
 	/**
 	 * Whether the driver invited them, since last removing them if ever
 	 */
-	private static function invited($trip, $userId, $data)
+	private static function invited($trip, $userId, $request)
 	{
 		return (bool)array_diff(
 			self::invitations($trip, $userId),
-			Q::ifset($data, 'removed', $userId, array())
+			$request ? array_values($request->getExtra('removed', array())) : array()
 		);
 	}
 
@@ -606,40 +629,31 @@ class Travel_Request
 		);
 	}
 
-	private static function stream($trip)
+	private static function fetch($trip, $userId)
 	{
-		$parts = explode('/', $trip->name);
-		$stream = new Streams_Stream();
-		$stream->publisherId = $trip->publisherId;
-		$stream->name = 'Travel/requests/' . end($parts);
-		return $stream->retrieve(null, false, false, array('ignoreCache' => true)) ? $stream : null;
+		return Streams::fetchRequest($trip->publisherId, $trip->name, $userId);
 	}
 
-	private static function read($trip)
+	private static function wasRemoved($request)
 	{
-		$stream = self::stream($trip);
-		$attributes = $stream ? json_decode($stream->attributes ? $stream->attributes : '{}', true) : array();
-		return array(
-			'requests' => Q::ifset($attributes, 'requests', array()),
-			'removed' => Q::ifset($attributes, 'removed', array())
-		);
+		return $request and $request->getExtra('removed') !== null;
 	}
 
-	private static function write($trip, $data)
+	private static function reject($trip, $userId)
 	{
-		if ($stream = self::stream($trip)) {
-			$stream->attributes = Q::json_encode($data);
-			$stream->save();
-			return;
-		}
-		$parts = explode('/', $trip->name);
-		Streams::create($trip->publisherId, $trip->publisherId, 'Travel/requests', array(
-			'name' => 'Travel/requests/' . end($parts),
-			'readLevel' => 0,
-			'writeLevel' => 0,
-			'adminLevel' => 0,
-			'attributes' => $data
-		), array('skipAccess' => true));
+		self::forgetPlace(Streams::rejectRequest($trip->publisherId, $trip->name, $userId, array(
+			'asUserId' => $trip->publisherId,
+			'skipAccess' => true
+		)));
+	}
+
+	/**
+	 * Once a request is answered, there is no reason to keep the address in it
+	 */
+	private static function forgetPlace($request)
+	{
+		$request->extra = null;
+		$request->save();
 	}
 
 	static function name($userId)

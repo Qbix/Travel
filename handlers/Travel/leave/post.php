@@ -17,7 +17,7 @@
 function Travel_leave_post($params)
 {
 	$r = array_merge($_REQUEST, $params);
-	$required = array('streamName', 'publisherId', 'userId');
+	$required = array('streamName', 'publisherId');
 	Q_Valid::requireFields($required, $r, true);
 	$publisherId = $r['publisherId'];
 	$streamName = $r['streamName'];

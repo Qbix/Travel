@@ -1821,18 +1821,10 @@ class Travel_Trip extends Base_Travel_Trip
 		$stream->setAttribute('pickupTimes', $pickupTimes);
 		$stream->setAttribute('routedAt', time());
 
-		// Others are shown the driver's own way there, never the one through riders'
-		// pickup points, so it is taken while there are none and then kept
-		if ($stream->getAttribute('showRoute')) {
-			$old = Q::ifset($stream->fields, 'directions', null);
-			$old = $old ? json_decode($old, true) : null;
-			$preview = Q::ifset($old, 'preview', null);
-			if (!$waypoints and !$started) {
-				$preview = Travel_Privacy::preview($result['routes'][0], $type);
-			}
-			if ($preview) {
-				$result['preview'] = $preview;
-			}
+		// keep the line others are shown, which is worked out separately
+		$old = json_decode(Q::ifset($stream->fields, 'directions', ''), true);
+		if (!empty($old['shared'])) {
+			$result['shared'] = $old['shared'];
 		}
 
 		// return the result

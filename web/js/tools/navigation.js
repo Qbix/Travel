@@ -28,6 +28,10 @@
 	 *   @param {Number} [options.distance.afterTurn] The Fraction of intersection to update top menu information about next turn
 	 *   @param {Integer} [options.zoom=18] Initial zoom level of the map
 	 *   @param {Integer} [options.tilt=45] The tilt angle of the map
+	 *   @param {String} [options.mapId] Google Maps Map ID for the vector map,
+	 *      by default the Travel/navigation/mapId config, which may be empty
+	 *   @param {Boolean} [options.disableVector=false] Always rotate a raster map with CSS
+	 *      instead of asking for a vector map. Also set by the Travel/navigation/disableVector config.
 	 *   @param {Number} geoLocationUpdateInterval Seconds interval which user location will check
 	 *   @param {Q.Event} [options.onRefresh] Event after navigation have been refreshed
 	 *   @param {Q.Event} [options.onAvatarsAdded] Q.event execute when all avatar markers added on map
@@ -134,6 +138,8 @@
 			},
 			tilt: 45,
 			zoom: 18,
+			mapId: null,
+			disableVector: false,
 			geoLocationWatchId: null,
 			geoLocationUpdateInterval: 3, // seconds
 			intervalIds: {},
@@ -171,13 +177,32 @@
 						};
 					}
 
+					var config = Q.getObject('Travel.navigation', Q.plugins) || {};
+					var mapId = state.mapId || config.mapId || null;
+					var mapOptions = null;
+					state.wantVector = !(state.disableVector || config.disableVector) && _hasWebGL();
+					if (state.wantVector) {
+						// the vector map draws its own labels, so they stay upright when it turns
+						mapOptions = {
+							renderingType: 'VECTOR'
+						};
+						if (mapId) {
+							mapOptions.mapId = state.mapIdUsed = mapId;
+						}
+					}
+
+					// a vector map must be laid out at the screen's size before it is made:
+					// the oversized one that CSS rotation needs may be too big for WebGL
+					$te.attr('data-renderer', state.wantVector ? 'vector' : 'raster');
+
 					Q.Template.render(
 						"Travel/navigation", {
 							'Travel/map': {
 								center: {
 									latitude: state.center.lat,
 									longitude: state.center.lng
-								}
+								},
+								mapOptions: mapOptions
 							},
 							Travel: Q.url('{{Travel}}'),
 							search: state.search,
@@ -225,11 +250,16 @@
 						state.geocoder = new google.maps.Geocoder;
 
 						// default options for Navigation map
+						// (on a map with a Map ID, styles are set in the Google Cloud console)
+						if (!state.mapIdUsed) {
+							state.map.setOptions({
+								styles: [{
+									"elementType": "labels.icon",
+									"stylers": [{"visibility": "off"}]
+								}]
+							});
+						}
 						state.map.setOptions({
-							styles: [{
-								"elementType": "labels.icon",
-								"stylers": [{"visibility": "off"}]
-							}],
 							draggable: state.draggable,
 							zoom: state.zoom,
 							fullscreenControl: false,
@@ -462,8 +492,16 @@
 							});
 							// Adding driver's marker to the global markers variable
 							state.driver = driver;
+							state.driverSize = scaledSize;
 						}
 						// Drivers icon end
+
+						// Google may only find out later that it can't draw a vector map,
+						// or lose the WebGL context, so follow what it reports
+						state.map.addListener('renderingtype_changed', function () {
+							tool.updateRenderer();
+						});
+						tool.updateRenderer();
 
 						// If exists "from" and "to" options generate route
 						if (state.from && state.to) {
@@ -509,6 +547,8 @@
 										state.mapTool.state.directionsRenderer.setPanel($("div[name=menuPath]", tool.element)[0]);
 										$("div[name=menuOpen]", tool.element).show();
 										tool.setIntersections(state.mapTool.state.directions.routes[0].legs);
+										// drawing the route may have moved the camera off the car
+										if (tool.isVector() && state.compassFollow) tool.recenterMap(true);
 										Q.handle(state.onRouteCreated, tool);
 									}
 								}, 500)
@@ -553,28 +593,55 @@
 
 						// Make driver's marker move smoother
 						function _transition(coords) {
-							i = 0;
 							var here = {lat: coords.latitude, lng: coords.longitude};
 							var result = tool.guide(here, Q.getObject("mps", state.speed));
 							var point = (result && result.snapped) || here;
 							deltaLat = (point.lat - state.center.lat) / 100;
 							deltaLng = (point.lng - state.center.lng) / 100;
 							tool.rotate(point.lat, point.lng);
-							_moveMarker();
+							// a new position takes over from a move still going on
+							clearTimeout(state.intervalIds.move);
+							if (tool.isVector()) {
+								_moveCamera({lat: state.center.lat, lng: state.center.lng}, point,
+									state.cameraHeading || 0, Date.now());
+							} else {
+								_moveMarker(0);
+							}
 							// Update bottom panel
 							tool.updatePassengerList();
 						};
 
-						// Smoothly moves the marker to the received position
-						function _moveMarker() {
+						// Smoothly moves the marker to the received position, on a raster map
+						function _moveMarker(i) {
 							state.center.lat += deltaLat;
 							state.center.lng += deltaLng;
 							if (state.compassFollow) tool.recenterMap(true);
 							if (state.driver) state.driver.setPosition(state.center);
 
 							if (i != 100) {
-								i++;
-								setTimeout(_moveMarker, 10);
+								state.intervalIds.move = setTimeout(_moveMarker, 10, i + 1);
+							}
+						};
+
+						// The same on a vector map, where each step redraws the whole map,
+						// so go by the clock rather than count steps
+						function _moveCamera(from, to, fromHeading, started) {
+							var elapsed = Date.now() - started;
+							var f = Math.min(1, elapsed / 1000);
+							state.center.lat = from.lat + (to.lat - from.lat) * f;
+							state.center.lng = from.lng + (to.lng - from.lng) * f;
+							// the camera turns in half the time
+							state.cameraHeading = fromHeading
+								+ ((state.heading || 0) - fromHeading) * Math.min(1, elapsed / 500);
+							if (state.upright) state.upright.setPosition(_latLng(state.center));
+							// so that it is in place if the map drops back to raster
+							if (state.driver) state.driver.setPosition(state.center);
+							if (state.compassFollow) tool.recenterMap(true);
+							else tool.turnDriver();
+
+							if (f < 1) {
+								state.intervalIds.move = setTimeout(_moveCamera, 16,
+									from, to, fromHeading, started);
 							}
 						};
 
@@ -634,7 +701,7 @@
 							Q.handle(callback, tool);
 							Q.handle(state.onRefresh, tool);
 							// Set the tilt of map
-							$(state.mapTool.element).find('div[tabindex=0]').css({'transform': 'rotateX(' + state.tilt + 'deg)'});
+							tool.updateRenderer();
 							if (!state.steps.length) {
 								// Show the current street adress in top menu
 								tool.getAddress(state.center, function (text) {
@@ -733,8 +800,9 @@
 				if (state.compass) {
 					state.compassFollow = true;
 					state.compass.dataset.state = 'enabled';
-					tool.recenterMap(true);
+					state.cameraHeading = state.heading || 0;
 					state.map.setZoom(state.zoom);
+					tool.recenterMap(true);
 					tool.rotate();
 				}
 			},
@@ -746,10 +814,12 @@
 			 */
 			recenterMap: function (skipAnimation) {
 				var state = this.state;
-				if (skipAnimation) {
-					state.map.panTo(state.center)
+				if (this.isVector()) {
+					this.moveCamera();
 				} else {
-					state.map.setCenter(state.center)
+					// not panTo: its animation, restarted at every step of a move,
+					// lets the car drift away from the middle of the screen
+					state.map.setCenter(state.center);
 				}
 				if (state.reCenter) {
 					$(state.reCenter).hide();
@@ -811,12 +881,172 @@
 			},
 
 			/**
-			 * Rotates the map by state.heading with imitation of 3D
+			 * Whether Google is drawing a vector map, which can turn and tilt itself
+			 * @method isVector
+			 * @return {Boolean}
+			 */
+			isVector: function () {
+				var state = this.state;
+				return !!(state.wantVector && state.map && state.map.getRenderingType
+					&& state.map.getRenderingType() === 'VECTOR');
+			},
+
+			/**
+			 * Lay out the navigator for the kind of map Google is drawing:
+			 * a vector map is turned by its camera, a raster map by CSS
+			 * @method updateRenderer
+			 */
+			updateRenderer: function () {
+				var tool = this;
+				var state = tool.state;
+				if (!state.map || !state.mapTool) {
+					return;
+				}
+				var vector = tool.isVector();
+				var changed = state.renderer !== (vector ? 'vector' : 'raster');
+				state.renderer = vector ? 'vector' : 'raster';
+				tool.element.setAttribute('data-renderer', state.renderer);
+				// avatars aren't turned by their heading when the map turns itself
+				state.mapTool.state.upright = vector;
+
+				var $map = $('div[tabindex=0]', state.mapTool.element);
+				// A google.maps.Marker icon can't be turned, so a vector map gets the
+				// driver's icon as an overlay instead. A raster map that was never vector
+				// keeps its marker untouched.
+				if (state.driver && state.driver.setMap) {
+					if (vector && !state.driverIsUpright) {
+						if (!state.upright) {
+							var img = state.driverImage = document.createElement('img');
+							img.className = 'Travel_navigation_driver';
+							img.src = state.driver.getIcon().url;
+							img.style.width = img.style.height = state.driverSize + 'px';
+							state.upright = new RichMarker({
+								position: _latLng(state.center),
+								flat: true,
+								anchor: RichMarkerPosition.MIDDLE,
+								zIndex: 1000,
+								content: img
+							});
+						}
+						state.upright.setMap(state.map);
+						state.driver.setMap(null);
+						state.driverIsUpright = true;
+					} else if (!vector && state.driverIsUpright) {
+						state.upright.setMap(null);
+						state.driver.setMap(state.map);
+						state.driverIsUpright = false;
+					}
+				}
+				if (vector) {
+					if (changed) {
+						$map.css({transform: '', transition: ''});
+						$('div[data-info=markers] img', tool.element).css({transform: '', transition: ''});
+						Q.each(state.mapTool.$avatars, function (userId, $avatar) {
+							$avatar.css({transform: '', transition: ''});
+						});
+						state.cameraHeading = state.heading || 0;
+					}
+				} else {
+					$map.css({transform: 'rotateX(' + state.tilt + 'deg)'});
+				}
+				if (changed && state.wantVector && !vector && state.driver && state.driver.setMap) {
+					// After Google gives up on a vector map, the driver's marker may never
+					// be drawn again unless it is put back once things have settled
+					clearTimeout(state.intervalIds.restoreDriver);
+					state.intervalIds.restoreDriver = setTimeout(function () {
+						if (state.driverIsUpright) return;
+						state.driver.setMap(null);
+						state.driver.setMap(state.map);
+					}, 3000);
+				}
+				if (changed) {
+					google.maps.event.trigger(state.map, 'resize');
+					// the whole route view stays as it is
+					if (tool.element.getAttribute('data-action') !== 'fullRoute') {
+						tool.recenterMap(true);
+						tool.rotate();
+					}
+				}
+			},
+
+			/**
+			 * Point the vector map's camera: heading up while following the car,
+			 * otherwise north up, leaving the center where the user put it
+			 * @method moveCamera
+			 */
+			moveCamera: function () {
+				var tool = this;
+				var state = tool.state;
+				var camera = {heading: 0, tilt: state.tilt};
+				if (state.compassFollow) {
+					var heading = camera.heading = ((state.cameraHeading || 0) % 360 + 360) % 360;
+					// center the camera ahead of the car, so the car is low on the screen
+					// with more of the road in front of it
+					var height = state.mapTool.element.offsetHeight;
+					var k = Math.PI / 180;
+					var tilt = state.tilt * k;
+					var pixels = 0.2 * height;
+					// Google's camera is about 1.5 screen heights from the center
+					var ground = pixels / (Math.cos(tilt) + pixels * Math.sin(tilt) / (1.5 * height || 1));
+					var zoom = state.map.getZoom();
+					var meters = ground * 156543.03 * Math.cos(state.center.lat * k) / Math.pow(2, zoom);
+					camera.center = {
+						lat: state.center.lat + meters * Math.cos(heading * k) / 111320,
+						lng: state.center.lng + meters * Math.sin(heading * k) / (111320 * Math.cos(state.center.lat * k))
+					};
+				}
+				state.map.moveCamera(camera);
+				tool.turnDriver();
+			},
+
+			/**
+			 * On a vector map, turn the driver's icon to the direction of travel,
+			 * and the compass to where north is
+			 * @method turnDriver
+			 */
+			turnDriver: function () {
+				var tool = this;
+				var state = tool.state;
+				if (!state.driverImage || !tool.isVector()) {
+					return;
+				}
+				var camera = state.compassFollow ? (state.cameraHeading || 0) : 0;
+				var turn = (state.heading || 0) - camera;
+				state.driverImage.style.transform = 'rotate(' + turn + 'deg)';
+				$('div[name=compass] img', tool.element).css({
+					transition: 'none',
+					transform: 'rotate(' + -camera + 'deg)'
+				});
+			},
+
+			/**
+			 * Turns the map to state.heading. A vector map turns its camera,
+			 * a raster map is rotated with CSS with imitation of 3D
 			 * @method rotate
 			 */
 			rotate: function (lat, lng) {
 				var tool = this;
 				var state = tool.state;
+				// a point where the car already is has no direction, so keep the heading
+				var moved = lat && lng
+					&& Places.distance(state.center.lat, state.center.lng, lat, lng) >= 1;
+				var currentHeading = state.heading;
+				if (moved) {
+					state.heading = _generateHeading(currentHeading, Places.heading(state.center.lat, state.center.lng, lat, lng));
+				} else {
+					state.heading = (state.heading || 0) % 360;
+				}
+				if (tool.isVector()) {
+					if (moved) {
+						// the camera follows along as the car moves
+						if (state.compassFollow) $(state.reCenter).hide();
+						return;
+					}
+					state.cameraHeading = state.heading;
+					// while the car is moving, the marker loop keeps the camera on it
+					tool.moveCamera();
+					return;
+				}
 				var mapel = state.mapTool.element;
 				var el = {
 					map: $('div[tabindex=0]', mapel),
@@ -824,14 +1054,7 @@
 					driver: $('div[data-info=markers]', mapel).find('img[src="' + state.driver.icon.url + '"]'),
 					compass: $('div[name=compass] img', tool.element)
 				};
-				var currentHeading = state.heading;
-				if (lat && lng) {
-					state.heading = _generateHeading(currentHeading, Places.heading(state.center.lat, state.center.lng, lat, lng));
-					var transition = 'transform 0.5s ease';
-				} else {
-					state.heading = state.heading % 360;
-					var transition = 'none';
-				}
+				var transition = moved ? 'transform 0.5s ease' : 'none';
 				if (state.compassFollow) {
 					// Map
 					el.map.css({
@@ -1338,9 +1561,15 @@
 						// if route exists
 						if (state.mapTool.state.directions) {
 							var bounds = state.mapTool.state.directions.routes[0].overview_path;
-							state.mapTool.resumeZoomToDestination(bounds);
-							// zoom considering the 4x bigger size of map
-							state.map.setZoom(state.map.getZoom() - 2);
+							if (tool.isVector()) {
+								state.map.moveCamera({heading: 0, tilt: 0});
+								// keep the route clear of the turn instructions
+								state.mapTool.resumeZoomToDestination(bounds, {top: 110, right: 40, bottom: 40, left: 40});
+							} else {
+								state.mapTool.resumeZoomToDestination(bounds);
+								// zoom considering the 4x bigger size of map
+								state.map.setZoom(state.map.getZoom() - 2);
+							}
 							// hide re-center button
 							if (state.reCenter) {
 								$(state.reCenter).hide();
@@ -1459,6 +1688,7 @@
 
 					Q.Travel.stopSaying();
 					tool.keepAwake(false);
+					tool.resizeObserver && tool.resizeObserver.disconnect();
 					navigator.geolocation.clearWatch(state.intervalIds.geoLocationWatchId);
 
 					// stop all intervals in tool
@@ -1472,6 +1702,27 @@
 				}
 			}
 		});
+
+	function _latLng(position) {
+		return new google.maps.LatLng(position.lat, position.lng);
+	}
+
+	var _webgl = null;
+	function _hasWebGL() {
+		if (_webgl === null) {
+			try {
+				var canvas = document.createElement('canvas');
+				var gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+				_webgl = !!gl;
+				// browsers allow only a few contexts, so give this one back
+				var lose = gl && gl.getExtension('WEBGL_lose_context');
+				lose && lose.loseContext();
+			} catch (e) {
+				_webgl = false;
+			}
+		}
+		return _webgl;
+	}
 
 	Q.Template.set('Preloader',
 		'<div class="Travel_navigation_loading" data-loading="on">'

@@ -13,6 +13,11 @@ function Travel_before_Q_responseExtras()
 		Travel_Trip::$STATES
 	);
 
+	Q_Response::setScriptData("Q.plugins.Travel.navigation", array(
+		'mapId' => Q_Config::get("Travel", "navigation", "mapId", null),
+		'disableVector' => Q_Config::get("Travel", "navigation", "disableVector", false)
+	));
+
 	// default arrive time
 	Q_Response::setScriptData(
 		"Q.plugins.Travel.Trip.arriveTime",

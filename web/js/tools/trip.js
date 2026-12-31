@@ -617,15 +617,17 @@
 													if (map.state.directionsRenderer) {
 														clearInterval(state.intervalIds['loading']);
 														if(navigation.state.compassFollow){
-															// fix the markers rotation
-															var $waypointMarkers = $('div[data-info=markers]', map.element).find('img').not('[src="' + navigation.state.driver.icon.url + '"], [src*="dd-via.png"]');
-															$waypointMarkers.css({
-																'transform-origin': '50% 100%',
-																'transition': 'none',
-																'transform': 'rotate(' + navigation.state.heading + 'deg)'
-															}).parent().css({
-																'overflow': 'visible'
-															});
+															// on a raster map turned with CSS, turn the new markers back
+															if (!navigation.isVector()) {
+																var $waypointMarkers = $('div[data-info=markers]', map.element).find('img').not('[src="' + navigation.state.driver.icon.url + '"], [src*="dd-via.png"]');
+																$waypointMarkers.css({
+																	'transform-origin': '50% 100%',
+																	'transition': 'none',
+																	'transform': 'rotate(' + navigation.state.heading + 'deg)'
+																}).parent().css({
+																	'overflow': 'visible'
+																});
+															}
 															navigation.recenterMap(true);
 														}
 														// Add intersections to state.steps
@@ -1042,8 +1044,9 @@
 				var state = this.state;
 				var map = this.map;
 
-				// rezoom map only if map zoom not customised
-				if (state.mapCustomized) {
+				// rezoom map only if map zoom not customised,
+				// and leave the navigator's camera to the navigator
+				if (state.mapCustomized || tool.element.querySelector('.Travel_navigation_tool')) {
 					return;
 				}
 
@@ -1084,6 +1087,11 @@
 					var startPoint = tripStream.getAttribute("from");
 					var endPoint = tripStream.getAttribute("to");
 					var allCoordinates = tripStream.getAllCoordinates();
+
+					// the navigator may have opened while the stream was loading
+					if (tool.element.querySelector('.Travel_navigation_tool')) {
+						return;
+					}
 
 					// default rezooming when tool just loaded or when
 					// resize or when reroute always happen
@@ -1168,8 +1176,9 @@
 				var tool = this;
 				var state = tool.state;
 
-				// rezoom map only if map zoom not customised
-				if (state.mapCustomized) {
+				// rezoom map only if map zoom not customised,
+				// and leave the navigator's camera to the navigator
+				if (state.mapCustomized || tool.element.querySelector('.Travel_navigation_tool')) {
 					return;
 				}
 

@@ -24,6 +24,22 @@
     display: none;
 }
 
+/*A vector map turns itself, so it is just the size of the navigator*/
+.Q_tool.Travel_navigation_tool[data-renderer=vector] .Q_tool.Travel_map_tool{
+    height: 100%!important;
+    width: 100%!important;
+    top: 0px!important;
+    left: 0px!important;
+}
+/*end above the passenger list, so Google's logo and attribution stay visible*/
+.Q_tool.Travel_navigation_tool[data-renderer=vector][data-fullScreen=on][data-bottomMenu=true] .Q_tool.Travel_map_tool{
+    height: calc(100% - 90px)!important;
+}
+.Q_tool.Travel_navigation_tool[data-renderer=vector][data-bottomMenu=true] .Travel_navigation_re-center{
+    z-index: 2;
+    bottom: 100px;
+}
+
 .Q_tool.Travel_navigation_tool .Travel_navigation_loading[data-action=off]{
     display: none;
 }

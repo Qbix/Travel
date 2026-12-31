@@ -131,6 +131,10 @@
 		}
 	},
 	"Travel": {
+		"navigation": {
+			"mapId": null, /* a Google Maps Map ID (JavaScript, vector), optional */
+			"disableVector": false /* true to always rotate a raster map with CSS */
+		},
 		"parking": {
 			"url": "https://overpass-api.de/api/interpreter", /* OpenStreetMap data */
 			"meters": 800, /* how far from the event to look */
@@ -157,7 +161,7 @@
 				"retryDisabledSeconds": 3600 /* how long to skip one that isn't enabled */
 			},
 			"offers": {
-				"trimMeters": 500 /* how much of the home end of a route others do not see */
+				"fuzzMeters": 305 /* how far others see a driver's end of a route moved, at most */
 			},
 			"approaching": {
 				"minutes": [10, 5], /* tell a passenger when the driver is about this far */

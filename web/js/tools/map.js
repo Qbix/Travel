@@ -33,6 +33,9 @@ var Travel = Q.Travel;
  *   @param {Q.Event} options.onAvatarsAdded Q.event execute when all avatars added on map
  *   @param {Q.Event} options.onRouteCreated Q.event execute when route added on map
  *   @param {Object} [options.platform=Places.options.platform]
+ *   @param {Object} [options.mapOptions] More options for google.maps.Map,
+ *     such as renderingType and mapId
+ *   @param {Boolean} [options.upright=false] Don't turn avatars by their heading
  */
 Q.Tool.define("Travel/map", function (options) {
 	var tool = this;
@@ -82,6 +85,8 @@ Q.Tool.define("Travel/map", function (options) {
 	startTime: null,
 	endTime: null,
 	waypoints: [],
+	mapOptions: null,
+	upright: false,
 	templates: {
 		map: {
 			name: 'Travel/map',
@@ -134,11 +139,11 @@ Q.Tool.define("Travel/map", function (options) {
                 return console.warn(err);
 			}
 
-			state.googleMap = new google.maps.Map(tool.element, {
+			state.googleMap = new google.maps.Map(tool.element, Q.extend({
 				zoom: state.zoom,
 				center: _position(this),
 				mapTypeControl: false
-			});
+			}, state.mapOptions));
 
             Q.handle(state.onMap, tool, arguments);
 
@@ -161,8 +166,9 @@ Q.Tool.define("Travel/map", function (options) {
 	 * Change map zoom to area with only some points.
 	 * @method resumeZoomToDestination
 	 * @param {array} points Array of points need to be zoomed on map
+	 * @param {Object} [padding] Pixels to leave free at the top, right, bottom and left
 	 */
-	resumeZoomToDestination: function (points) {
+	resumeZoomToDestination: function (points, padding) {
 		var map = this.state.googleMap;
 
 		if (!map) {
@@ -174,7 +180,7 @@ Q.Tool.define("Travel/map", function (options) {
 			bounds.extend(_position(points[i]));
 		}
 
-		map.fitBounds(bounds);
+		map.fitBounds(bounds, padding);
 	},
 	/**
 	 * Renders the route. If state.directions is not set, then
@@ -343,7 +349,7 @@ Q.Tool.define("Travel/map", function (options) {
 					content: this.element
 				});
 				
-				if (that.heading) {
+				if (that.heading && !state.upright) {
 					marker.content.style.transform =
 					marker.content.style[Q.info.browser.prefix+'transform'] = 
 					'rotate(' + that.heading + 'deg)';
@@ -411,9 +417,11 @@ Q.Tool.define("Travel/map", function (options) {
 		marker.position = _position(coordinates);
 		marker.position_changed();
 		if ('heading' in coordinates) {
-			marker.content.style.transform =
-			marker.content.style[Q.info.browser.prefix+'transform'] = 
-			'rotate(' + coordinates.heading + 'deg)';
+			if (!this.state.upright) {
+				marker.content.style.transform =
+				marker.content.style[Q.info.browser.prefix+'transform'] = 
+				'rotate(' + coordinates.heading + 'deg)';
+			}
 			Q.extend(avatar, coordinates);
 		}
 	},

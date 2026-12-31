@@ -6,7 +6,7 @@
 /**
  * The rides being offered to and from an event. The host, and those who said
  * they are going or might, get details and, where the driver agreed, the route
- * without its stretch at the home end. Everyone else gets how many there are.
+ * with the home end moved a little. Everyone else gets how many there are.
  * @class HTTP Travel offers
  * @method get
  * @param {array} [$_REQUEST]
@@ -47,6 +47,11 @@ function Travel_offers_response_data($params)
 		'type' => array('Travel/to', 'Travel/from')
 	))->orderBy('weight', true)->fetchDbRows();
 
+	$location = Places_Location::fromStream($event);
+	$venue = array(
+		'latitude' => Q::ifset($location, 'latitude', null),
+		'longitude' => Q::ifset($location, 'longitude', null)
+	);
 	$rides = array();
 	$count = 0;
 	foreach ($rows as $row) {
@@ -61,17 +66,18 @@ function Travel_offers_response_data($params)
 		}
 		$peopleMax = (int)$trip->getAttribute('peopleMax', 0);
 		$riders = count(Travel_Request::riders($trip));
-		$route = array();
-		$directions = Q::ifset($trip->fields, 'directions', null);
-		if ($trip->getAttribute('showRoute') and $directions) {
-			$route = Q::ifset(json_decode($directions, true), 'preview', array());
-		}
 		$status = $userId ? Travel_Request::status($trip, $userId) : null;
 		$mine = in_array($status, array('driver', 'waiting', 'riding', 'requested'));
 		// a driver sees their own way even if they don't show it to others
 		if ($trip->publisherId === $userId and !$route and $directions) {
 			$route = Q::ifset(json_decode($directions, true), 'preview', array());
 		}
+		$driving = ($userId and $trip->publisherId === $userId);
+		$shares = (bool)$trip->getAttribute('showRoute');
+		// drivers see their own line, whether or not they show it to others
+		$route = ($shares or $driving)
+			? Travel_Privacy::sharedRoute($trip, $row->type, $venue)
+			: array();
 		$place = Q::ifset($r, $row->type === 'Travel/to' ? 'to' : 'from', null);
 		$estimate = (!$mine and !empty($place['latitude']) and !empty($place['longitude']))
 			? Travel_Request::estimate($trip, array(
@@ -81,13 +87,15 @@ function Travel_offers_response_data($params)
 			: null;
 		$rides[] = array(
 			'mine' => $mine,
-			'driving' => $trip->publisherId === $userId,
+			'driving' => $driving,
+			'shares' => $shares,
 			'minutes' => $estimate ? $estimate['minutes'] : null,
 			'fits' => $estimate ? $estimate['fits'] : null,
 			'publisherId' => $trip->publisherId,
 			'streamName' => $trip->name,
 			'type' => $row->type,
 			'driverName' => Travel_Request::name($trip->publisherId),
+			'icon' => Q::ifset(Users_User::fetch($trip->publisherId), 'icon', null),
 			'time' => (int)$trip->getAttribute($row->type === 'Travel/to' ? 'endTime' : 'startTime'),
 			'seats' => max(0, $peopleMax - 1 - $riders),
 			'seatsTotal' => max(0, $peopleMax - 1),
@@ -108,16 +116,13 @@ function Travel_offers_response_data($params)
 		$order[] = $i;
 	}
 	array_multisort($groups, $minutes, $order, $rides);
-	$location = Places_Location::fromStream($event);
 	return array(
 		'count' => $count,
 		'details' => (bool)$details,
+		'started' => time() >= (int)$event->getAttribute('startTime', PHP_INT_MAX),
 		// only those attending can ask for a seat
 		'attending' => $userId ? (bool)Travel_Trip::isAttending($event, $userId) : false,
 		'rides' => $rides,
-		'venue' => $details ? array(
-			'latitude' => Q::ifset($location, 'latitude', null),
-			'longitude' => Q::ifset($location, 'longitude', null)
-		) : null
+		'venue' => $details ? $venue : null
 	);
 }

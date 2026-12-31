@@ -7,6 +7,39 @@
 
 	var colors = ['#1f77b4', '#e4572e', '#2e9e5b', '#8e44ad', '#c98a00', '#0f8b8d', '#c2185b', '#5d4037'];
 
+	function _avatar(marker, icon, color) {
+		var google = window.google;
+		var url = Q.url(Users.iconUrl(icon, 80));
+		function _set(url) {
+			marker.setIcon({
+				url: url,
+				scaledSize: new google.maps.Size(36, 36),
+				anchor: new google.maps.Point(18, 18)
+			});
+		}
+		_set(url);
+		var img = new Image();
+		img.crossOrigin = 'anonymous';
+		img.onload = function () {
+			var canvas = document.createElement('canvas');
+			canvas.width = canvas.height = 80;
+			var c = canvas.getContext('2d');
+			c.beginPath();
+			c.arc(40, 40, 36, 0, 2 * Math.PI);
+			c.save();
+			c.clip();
+			c.drawImage(img, 0, 0, 80, 80);
+			c.restore();
+			c.lineWidth = 7;
+			c.strokeStyle = color;
+			c.stroke();
+			try {
+				_set(canvas.toDataURL());
+			} catch (e) {} // a picture from elsewhere stays square
+		};
+		img.src = url;
+	}
+
 	/**
 	 * The rides being offered to and from an event, with a map of the routes
 	 * which their drivers agreed to show
@@ -67,33 +100,72 @@
 			var tool = this;
 			var $element = $(tool.element);
 			var venue = data.venue;
-			var mapped = (venue && venue.latitude)
-				|| data.rides.some(function (ride) { return ride.route.length; });
+			// a map with no routes on it would only be taking up room
+			var mapped = data.rides.some(function (ride) { return ride.route.length; });
 			var $panes = $("<div class='Travel_offers_panes'>").appendTo($element);
+			// Google Maps sets the positioning of the element it draws in,
+			// so another one around it is what sticks
 			var $map = mapped ? $("<div class='Travel_offers_map'>").appendTo($panes) : null;
+			var $canvas = mapped ? $("<div class='Travel_offers_canvas'>").appendTo($map) : null;
 			var $list = $("<div class='Travel_offers_list'>").appendTo($panes);
 			var $cards = {};
 			tool.lines = {};
 			tool.selected = null;
 			tool.data = data;
 
+			// one tab for each direction, the way home first once the event is on
+			var types = ['Travel/to', 'Travel/from'];
+			var titles = {'Travel/to': text.ToEvent, 'Travel/from': text.FromEvent};
+			tool.tab = tool.tab || (data.started ? 'Travel/from' : 'Travel/to');
+			var $tabs = $("<div class='Travel_offers_tabs' role='tablist'>").appendTo($list);
+			var $tab = {}, $panel = {};
+			var draw = null; // set once there is a map to draw on
+
+			function _hasRoutes() {
+				return data.rides.some(function (ride) {
+					return ride.type === tool.tab && ride.route.length;
+				});
+			}
+
 			// two panes beside each other wherever there is room for them
 			function _fit() {
-				$panes.toggleClass('Travel_offers_wide', !!$map && $panes.width() >= 600);
+				$panes.toggleClass('Travel_offers_wide',
+					!!$map && _hasRoutes() && $panes.width() >= 600);
+			}
+
+			function _show(type) {
+				tool.tab = type;
+				Q.each(types, function (i, t) {
+					$tab[t].toggleClass('Q_selected', t === type).attr('aria-selected', t === type);
+					$panel[t].toggle(t === type);
+				});
+				$map && $map.toggle(_hasRoutes());
+				_fit();
+				tool.select && tool.select(null);
+				draw && draw();
 			}
 			tool.observer && tool.observer.disconnect();
 			if (window.ResizeObserver) {
 				tool.observer = new ResizeObserver(_fit);
 				tool.observer.observe(tool.element);
 			}
-			_fit();
 
-			Q.each(['Travel/to', 'Travel/from'], function (i, type) {
+			Q.each(types, function (i, type) {
 				var rides = data.rides.filter(function (ride) { return ride.type === type; });
+				$tab[type] = $("<button class='Travel_offers_tab' role='tab'>")
+					.attr('data-type', type)
+					.text(titles[type] + (rides.length ? ' (' + rides.length + ')' : ''))
+					.appendTo($tabs)
+					.on(Q.Pointer.fastclick, function () {
+						_show(type);
+						return false;
+					});
+				$panel[type] = $("<div class='Travel_offers_panel' role='tabpanel'>")
+					.attr('data-type', type)
+					.appendTo($list);
 				if (!rides.length) {
-					return;
+					$("<p class='Travel_offers_note'>").text(text.None).appendTo($panel[type]);
 				}
-				$("<h3>").text(type === 'Travel/to' ? text.ToEvent : text.FromEvent).appendTo($list);
 				Q.each(rides, function (j, ride) {
 					var index = data.rides.indexOf(ride);
 					var key = ride.publisherId + ' ' + ride.streamName;
@@ -101,7 +173,7 @@
 					var $ride = $("<div class='Travel_offers_ride' tabindex='0'>")
 						.css('border-left-color', ride.route.length ? color : '#ccc')
 						.toggleClass('Travel_offers_mine', !!ride.mine)
-						.appendTo($list);
+						.appendTo($panel[type]);
 					$cards[key] = $ride;
 
 					if (ride.mine) {
@@ -147,7 +219,7 @@
 					if (ride.parking) {
 						facts.push(text.ParksAt.interpolate({name: ride.parking}));
 					}
-					if (!ride.route.length) {
+					if (!ride.shares && !ride.driving) {
 						facts.push(text.NoRoute);
 					}
 					var $facts = $("<div class='Travel_offers_facts'>").appendTo($ride);
@@ -203,18 +275,21 @@
 				});
 
 			$element.activate();
+			_show(tool.tab);
 
 			if (!$map) {
 				return;
 			}
 			Places.loadGoogleMaps(function () {
 				var google = window.google;
-				var bounds = new google.maps.LatLngBounds();
-				var map = new google.maps.Map($map[0], {
+				var bounds;
+				var overlays = []; // of [type, line or marker]
+				var map = new google.maps.Map($canvas[0], {
 					zoom: 12,
 					center: {lat: 0, lng: 0},
 					mapTypeControl: false,
 					streetViewControl: false,
+					fullscreenControl: false,
 					gestureHandling: 'cooperative'
 				});
 				Q.each(data.rides, function (i, ride) {
@@ -224,35 +299,67 @@
 					var path = ride.route.map(function (p) {
 						return {lat: p[0], lng: p[1]};
 					});
-					path.forEach(function (p) { bounds.extend(p); });
+					// the road ends near the event, the line goes all the way to its pin
+					if (venue && venue.latitude) {
+						path[ride.type === 'Travel/from' ? 'unshift' : 'push']({
+							lat: parseFloat(venue.latitude), lng: parseFloat(venue.longitude)
+						});
+					}
 					var key = ride.publisherId + ' ' + ride.streamName;
 					var line = tool.lines[key] = new google.maps.Polyline({
-						map: map,
 						path: path,
 						strokeColor: colors[i % colors.length]
 					});
+					overlays.push([ride.type, line, path]);
 					line.addListener && line.addListener('click', function () {
 						tool.select(key, true);
 					});
 				});
+				// the event, where every line starts or ends
 				if (venue && venue.latitude) {
 					var position = {lat: parseFloat(venue.latitude), lng: parseFloat(venue.longitude)};
-					bounds.extend(position);
-					new google.maps.Marker({map: map, position: position, label: '★'});
+					new google.maps.Marker({map: map, position: position, zIndex: 2000});
 				}
-				// the viewer's own pickup and drop-off
-				Q.each(['to', 'from'], function (i, k) {
-					if (!fields[k]) {
+				// and each driver at the other end
+				Q.each(data.rides, function (i, ride) {
+					if (!ride.route.length) {
 						return;
 					}
-					var position = {
-						lat: parseFloat(fields[k].latitude),
-						lng: parseFloat(fields[k].longitude)
-					};
-					bounds.extend(position);
-					new google.maps.Marker({map: map, position: position, label: '🙋'});
+					var p = ride.route[ride.type === 'Travel/from' ? ride.route.length - 1 : 0];
+					var key = ride.publisherId + ' ' + ride.streamName;
+					var marker = new google.maps.Marker({
+						position: {lat: p[0], lng: p[1]},
+						title: ride.driverName || '',
+						optimized: false
+					});
+					_avatar(marker, ride.icon, colors[i % colors.length]);
+					overlays.push([ride.type, marker]);
+					marker.addListener && marker.addListener('click', function () {
+						tool.select(key, true);
+					});
 				});
-				map.fitBounds(bounds);
+				function _fitBounds() {
+					bounds && map.fitBounds(bounds, 30);
+				}
+				// only the rides of the open tab
+				draw = function () {
+					bounds = null;
+					overlays.forEach(function (o) {
+						var on = (o[0] === tool.tab);
+						o[1].setMap(on ? map : null);
+						if (on && o[2]) {
+							bounds = bounds || new google.maps.LatLngBounds();
+							o[2].forEach(function (p) { bounds.extend(p); });
+						}
+					});
+					setTimeout(_fitBounds, 0);
+				};
+				draw();
+				// a tap makes the map bigger or smaller, two fingers move and zoom it
+				map.addListener && map.addListener('click', function () {
+					$map.toggleClass('Travel_offers_expanded');
+					setTimeout(_fitBounds, 300);
+				});
 				tool.select(tool.selected);
 			});
 		},

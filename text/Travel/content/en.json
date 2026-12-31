@@ -149,7 +149,7 @@
         "ParkAt": "Park at",
         "AtTheVenue": "No lot, go to the event",
         "ShowRoute": "Show my route to attendees",
-        "ShowRouteHelp": "People going can see the way you go, without the stretch near home."
+        "ShowRouteHelp": "People going can see roughly the way you go. Your end of it is moved by up to 1,000 feet."
     },
     "offers": {
         "Title": "Offered rides",

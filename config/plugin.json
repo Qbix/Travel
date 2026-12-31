@@ -10,7 +10,8 @@
 			}
 		},
 		"handlersBeforeEvent": {
-			"Q/responseExtras": ["Travel/before/Q_responseExtras"]
+			"Q/responseExtras": ["Travel/before/Q_responseExtras"],
+			"Streams/Stream/save/Travel/trip": ["Travel/before/Streams_Stream_save_Travel_trip"]
 		},
 		"handlersAfterEvent": {
 			"Streams/create/Travel/trip": ["Travel/after/Streams_create_Travel_trip"],
@@ -105,6 +106,7 @@
 					"Travel/trip/leaving": {"skipAuthor": true, "subject": "{{{call \"message.subject\" language avatar}}}"},
 					"Travel/trip/approaching": {"skipAuthor": true, "subject": "{{{call \"message.subject\" language avatar}}}"},
 					"Travel/trip/arriving": {"skipAuthor": true, "subject": "{{{call \"message.subject\" language avatar}}}"},
+					"Travel/trip/pickup": {"skipAuthor": true, "subject": "{{{call \"message.subject\" language avatar}}}"},
 					"Travel/trip/request": {"skipAuthor": true, "subject": "{{{call \"message.subject\" language avatar}}}"},
 					"Travel/trip/accepted": {"skipAuthor": true, "subject": "{{{call \"message.subject\" language avatar}}}"},
 					"Travel/trip/declined": {"skipAuthor": true, "subject": "{{{call \"message.subject\" language avatar}}}"},
@@ -148,7 +150,9 @@
 				"route": 100, /* distance between any participant and route, where route recalculated*/
 				"riding": 100,
 				"arriving": 100, /* distance between driver and passenger, where button "pickedup passenger" appear */
-				"pickup": 10, /* distance between driver and passenger, which automark passenger as pickedup */
+				"pickup": 10, /* a pickup point that moves less than this is the same one */
+				"together": 75, /* a passenger this close to the driver may be in the car */
+				"moved": 200, /* and is, after travelling this far together */
 				"mapZoom": 100, /* rezoom the map if driver move more than this value meters */
 				"subscribe": 1000 /* radius to find Places/nearby streams to subscribe passengers */
 			},

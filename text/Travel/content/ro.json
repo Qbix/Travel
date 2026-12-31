@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Ține această pagină deschisă: locația ta ajută să observăm când urci în mașină. Nu este salvată.",
         "Yes": "da",
         "No": "Nu",
         "to": "la",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} oferite",
+        "OtherRides": "Alte curse ({{count}})",
+        "SetPickup": "Setează locul de preluare pentru a vedea cele mai potrivite",
+        "SetDropOff": "Setează locul de coborâre pentru a vedea cele mai potrivite",
+        "PickupAt": "Preluare: {{address}}",
+        "DropOffAt": "Coborâre: {{address}}",
+        "Change": "Schimbă",
+        "SeatsFree": "{{count}} locuri libere",
+        "SeatFree": "1 loc liber",
+        "AddressHint": "Șoferii o văd doar când ceri să te alături.",
         "GettingThere": "Cum ajungeți acolo?",
         "GettingHome": "Cum ajungi acasă?",
         "WhatToOffer": "Ce vrei să oferi?",
@@ -156,5 +167,25 @@
 		"Color": "Culoare",
 		"Bus": "Autobuz",
 		"Truck": "Camion"
+	},
+	"offers": {
+		"Title": "Curse oferite",
+		"YouDrive": "Tu conduci",
+		"None": "Încă nu s-au oferit curse.",
+		"OnlyGoing": "Curse oferite: {{count}}. Spune că mergi, sau poate, ca să le vezi.",
+		"ToEvent": "Spre eveniment",
+		"FromEvent": "De la eveniment",
+		"Detour": "ocol de până la {{amount}} {{unit}}",
+		"ParksAt": "parchează la {{name}}",
+		"NoRoute": "traseu nepartajat",
+		"JustOnce": "Doar de data aceasta",
+		"Repeats": "Se repetă: {{days}}",
+		"units": {
+			"minutes": "min",
+			"miles": "mile",
+			"mi": "mile",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

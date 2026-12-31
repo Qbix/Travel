@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Hold denne åben: din placering hjælper med at registrere, når du stiger ind i bilen. Den gemmes ikke.",
         "Yes": "Ja",
         "No": "Ingen",
         "to": "til",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} tilbudt",
+        "OtherRides": "Andre lift ({{count}})",
+        "SetPickup": "Angiv afhentningssted for at se, hvilke der passer bedst",
+        "SetDropOff": "Angiv afsætningssted for at se, hvilke der passer bedst",
+        "PickupAt": "Afhentning: {{address}}",
+        "DropOffAt": "Afsætning: {{address}}",
+        "Change": "Skift",
+        "SeatsFree": "{{count}} ledige pladser",
+        "SeatFree": "1 ledig plads",
+        "AddressHint": "Chauffører ser den først, når du beder om at køre med.",
         "GettingThere": "Hvordan kommer du derhen?",
         "GettingHome": "Hvordan kommer du hjem?",
         "WhatToOffer": "Hvad vil du tilbyde?",
@@ -156,5 +167,25 @@
 		"Color": "Farve",
 		"Bus": "Bus",
 		"Truck": "Lastbil"
+	},
+	"offers": {
+		"Title": "Tilbudte lift",
+		"YouDrive": "Du kører",
+		"None": "Der er endnu ikke tilbudt lift.",
+		"OnlyGoing": "Tilbudte lift: {{count}}. Meld, at du kommer, eller måske, for at se dem.",
+		"ToEvent": "Til arrangementet",
+		"FromEvent": "Fra arrangementet",
+		"Detour": "op til {{amount}} {{unit}} omvej",
+		"ParksAt": "parkerer ved {{name}}",
+		"NoRoute": "rute ikke delt",
+		"JustOnce": "Kun denne gang",
+		"Repeats": "Gentages: {{days}}",
+		"units": {
+			"minutes": "min",
+			"miles": "miles",
+			"mi": "miles",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

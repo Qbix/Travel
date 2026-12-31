@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Hãy giữ trang này mở: vị trí của bạn giúp nhận biết khi bạn lên xe. Vị trí không được lưu.",
         "Yes": "Vâng",
         "No": "Không",
         "to": "đến",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} chuyến",
+        "OtherRides": "Chuyến khác ({{count}})",
+        "SetPickup": "Đặt điểm đón để xem chuyến phù hợp nhất",
+        "SetDropOff": "Đặt điểm trả để xem chuyến phù hợp nhất",
+        "PickupAt": "Điểm đón: {{address}}",
+        "DropOffAt": "Điểm trả: {{address}}",
+        "Change": "Đổi",
+        "SeatsFree": "Còn {{count}} chỗ",
+        "SeatFree": "Còn 1 chỗ",
+        "AddressHint": "Tài xế chỉ thấy khi bạn xin đi cùng.",
         "GettingThere": "Bạn đến đó bằng cách nào?",
         "GettingHome": "Về nhà bằng gì?",
         "WhatToOffer": "Bạn muốn cung cấp những gì?",
@@ -156,5 +167,25 @@
 		"Color": "Màu",
 		"Bus": "Xe buýt",
 		"Truck": "Xe tải"
+	},
+	"offers": {
+		"Title": "Chuyến đi nhờ",
+		"YouDrive": "Bạn lái xe",
+		"None": "Chưa có chuyến nào.",
+		"OnlyGoing": "Số chuyến đi nhờ: {{count}}. Hãy báo bạn sẽ đi, hoặc có thể đi, để xem.",
+		"ToEvent": "Đến sự kiện",
+		"FromEvent": "Từ sự kiện",
+		"Detour": "đi vòng tối đa {{amount}} {{unit}}",
+		"ParksAt": "đỗ tại {{name}}",
+		"NoRoute": "không chia sẻ lộ trình",
+		"JustOnce": "Chỉ lần này",
+		"Repeats": "Lặp lại: {{days}}",
+		"units": {
+			"minutes": "phút",
+			"miles": "dặm",
+			"mi": "dặm",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

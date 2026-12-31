@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Hald denne open: plasseringa di hjelper til med å merke når du set deg i bilen. Ho blir ikkje lagra.",
         "Yes": "Ja",
         "No": "Nei",
         "to": "til",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} tilbydde",
+        "OtherRides": "Andre skyss ({{count}})",
+        "SetPickup": "Vel hentestad for å sjå kva som passar best",
+        "SetDropOff": "Vel avsetjingsstad for å sjå kva som passar best",
+        "PickupAt": "Henting: {{address}}",
+        "DropOffAt": "Avsetjing: {{address}}",
+        "Change": "Endre",
+        "SeatsFree": "{{count}} ledige seter",
+        "SeatFree": "1 ledig sete",
+        "AddressHint": "Sjåførane ser det først når du ber om å bli med.",
         "GettingThere": "Korleis kjem du deg dit?",
         "GettingHome": "Korleis kjem du deg heim?",
         "WhatToOffer": "Hva vil du tilby?",
@@ -156,5 +167,25 @@
 		"Color": "Farge",
 		"Bus": "Buss",
 		"Truck": "Lastebil"
+	},
+	"offers": {
+		"Title": "Tilbydde skyss",
+		"YouDrive": "Du køyrer",
+		"None": "Ingen skyss er tilbydd enno.",
+		"OnlyGoing": "Tilbydde skyss: {{count}}. Sei at du kjem, eller kanskje, for å sjå dei.",
+		"ToEvent": "Til arrangementet",
+		"FromEvent": "Frå arrangementet",
+		"Detour": "opptil {{amount}} {{unit}} omveg",
+		"ParksAt": "parkerer ved {{name}}",
+		"NoRoute": "ruta er ikkje delt",
+		"JustOnce": "Berre denne gongen",
+		"Repeats": "Gjentek seg: {{days}}",
+		"units": {
+			"minutes": "min",
+			"miles": "miles",
+			"mi": "miles",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

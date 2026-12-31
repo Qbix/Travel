@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "이 화면을 열어 두세요. 위치 정보는 차에 탔는지 확인하는 데 사용되며 저장되지 않습니다.",
         "Yes": "예",
         "No": "아니",
         "to": "에",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}}건 제공",
+        "OtherRides": "다른 카풀 ({{count}})",
+        "SetPickup": "타는 곳을 설정하면 잘 맞는 순서로 보여 드려요",
+        "SetDropOff": "내리는 곳을 설정하면 잘 맞는 순서로 보여 드려요",
+        "PickupAt": "타는 곳: {{address}}",
+        "DropOffAt": "내리는 곳: {{address}}",
+        "Change": "변경",
+        "SeatsFree": "빈자리 {{count}}석",
+        "SeatFree": "빈자리 1석",
+        "AddressHint": "운전자에게는 동승을 요청할 때만 보입니다.",
         "GettingThere": "어떻게 오시나요?",
         "GettingHome": "집에 어떻게 가세요?",
         "WhatToOffer": "무엇을 제공하고 싶습니까?",
@@ -156,5 +167,25 @@
 		"Color": "색상",
 		"Bus": "버스",
 		"Truck": "트럭"
+	},
+	"offers": {
+		"Title": "제공된 카풀",
+		"YouDrive": "내가 운전",
+		"None": "아직 제공된 카풀이 없습니다.",
+		"OnlyGoing": "제공된 카풀: {{count}}건. 참석 또는 미정으로 표시하면 볼 수 있어요.",
+		"ToEvent": "행사장으로",
+		"FromEvent": "행사장에서",
+		"Detour": "최대 {{amount}}{{unit}} 우회",
+		"ParksAt": "{{name}}에 주차",
+		"NoRoute": "경로 비공개",
+		"JustOnce": "이번만",
+		"Repeats": "반복: {{days}}",
+		"units": {
+			"minutes": "분",
+			"miles": "마일",
+			"mi": "마일",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

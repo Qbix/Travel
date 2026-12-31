@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Utzi hau irekita: zure kokapenak autora noiz igo zaren antzematen laguntzen du. Ez da gordetzen.",
         "Yes": "Bai",
         "No": "Ez",
         "to": "to",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} eskainita",
+        "OtherRides": "Beste bidaia batzuk ({{count}})",
+        "SetPickup": "Adierazi non jaso, egokienak ikusteko",
+        "SetDropOff": "Adierazi non utzi, egokienak ikusteko",
+        "PickupAt": "Jasotzea: {{address}}",
+        "DropOffAt": "Uztea: {{address}}",
+        "Change": "Aldatu",
+        "SeatsFree": "{{count}} eserleku libre",
+        "SeatFree": "Eserleku 1 libre",
+        "AddressHint": "Gidariek batzea eskatzen duzunean baino ez dute ikusten.",
         "GettingThere": "Nola joango zara?",
         "GettingHome": "Nola itzuliko zara etxera?",
         "WhatToOffer": "Zer eskaini nahi duzu?",
@@ -156,5 +167,25 @@
 		"Color": "Kolorea",
 		"Bus": "Autobusa",
 		"Truck": "Kamioia"
+	},
+	"offers": {
+		"Title": "Eskainitako bidaiak",
+		"YouDrive": "Zu zara gidaria",
+		"None": "Oraindik ez da bidaiarik eskaini.",
+		"OnlyGoing": "Eskainitako bidaiak: {{count}}. Ikusteko, adierazi joango zarela, edo agian.",
+		"ToEvent": "Ekitaldira",
+		"FromEvent": "Ekitalditik",
+		"Detour": "gehienez {{amount}} {{unit}} desbideratuta",
+		"ParksAt": "hemen aparkatzen du: {{name}}",
+		"NoRoute": "ibilbidea ez da partekatu",
+		"JustOnce": "Oraingoan bakarrik",
+		"Repeats": "Errepikatzen da: {{days}}",
+		"units": {
+			"minutes": "min",
+			"miles": "milia",
+			"mi": "milia",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

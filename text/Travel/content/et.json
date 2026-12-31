@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Hoia see avatuna: sinu asukoht aitab märgata, millal autosse istud. Seda ei salvestata.",
         "Yes": "Jah",
         "No": "Ei",
         "to": "kuni",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} pakkumist",
+        "OtherRides": "Teised sõidud ({{count}})",
+        "SetPickup": "Määra pealevõtukoht, et näha sobivaimaid",
+        "SetDropOff": "Määra mahapanekukoht, et näha sobivaimaid",
+        "PickupAt": "Pealevõtt: {{address}}",
+        "DropOffAt": "Mahapanek: {{address}}",
+        "Change": "Muuda",
+        "SeatsFree": "{{count}} vaba kohta",
+        "SeatFree": "1 vaba koht",
+        "AddressHint": "Juhid näevad seda alles siis, kui küsid kaasasõitu.",
         "GettingThere": "Kuidas kohale saad?",
         "GettingHome": "Kuidas koju saad?",
         "WhatToOffer": "Mida soovite pakkuda?",
@@ -156,5 +167,25 @@
 		"Color": "Värv",
 		"Bus": "Buss",
 		"Truck": "Veoauto"
+	},
+	"offers": {
+		"Title": "Pakutud sõidud",
+		"YouDrive": "Sina juhid",
+		"None": "Sõite pole veel pakutud.",
+		"OnlyGoing": "Pakutud sõite: {{count}}. Nende nägemiseks märgi, et lähed või võib-olla lähed.",
+		"ToEvent": "Üritusele",
+		"FromEvent": "Ürituselt",
+		"Detour": "kuni {{amount}} {{unit}} ringi",
+		"ParksAt": "pargib: {{name}}",
+		"NoRoute": "marsruuti ei jagata",
+		"JustOnce": "Ainult seekord",
+		"Repeats": "Kordub: {{days}}",
+		"units": {
+			"minutes": "min",
+			"miles": "miili",
+			"mi": "miili",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

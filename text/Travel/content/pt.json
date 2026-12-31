@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Mantenha isto aberto: a sua localização ajuda a perceber quando entra no carro. Não é guardada.",
         "Yes": "sim",
         "No": "Não",
         "to": "para",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} oferecidas",
+        "OtherRides": "Outras boleias ({{count}})",
+        "SetPickup": "Indique onde o ir buscar para ver as mais convenientes",
+        "SetDropOff": "Indique onde o deixar para ver as mais convenientes",
+        "PickupAt": "Recolha: {{address}}",
+        "DropOffAt": "Destino: {{address}}",
+        "Change": "Alterar",
+        "SeatsFree": "{{count}} lugares livres",
+        "SeatFree": "1 lugar livre",
+        "AddressHint": "Os condutores só o veem quando pede para ir.",
         "GettingThere": "Como você vai chegar?",
         "GettingHome": "Como vai voltar para casa?",
         "WhatToOffer": "O que você quer oferecer?",
@@ -156,5 +167,25 @@
 		"Color": "Cor",
 		"Bus": "Ônibus",
 		"Truck": "Caminhão"
+	},
+	"offers": {
+		"Title": "Boleias oferecidas",
+		"YouDrive": "É você que conduz",
+		"None": "Ainda não há boleias.",
+		"OnlyGoing": "Boleias oferecidas: {{count}}. Diga que vai, ou talvez, para as ver.",
+		"ToEvent": "Para o evento",
+		"FromEvent": "Do evento",
+		"Detour": "até {{amount}} {{unit}} de desvio",
+		"ParksAt": "estaciona em {{name}}",
+		"NoRoute": "percurso não partilhado",
+		"JustOnce": "Só desta vez",
+		"Repeats": "Repete-se: {{days}}",
+		"units": {
+			"minutes": "min",
+			"miles": "milhas",
+			"mi": "milhas",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

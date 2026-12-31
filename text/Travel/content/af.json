@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Hou dit oop: jou ligging help om te merk wanneer jy in die motor klim. Dit word nie gestoor nie.",
         "Yes": "Ja",
         "No": "Geen",
         "to": "om",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} aangebied",
+        "OtherRides": "Ander saamritte ({{count}})",
+        "SetPickup": "Stel oplaaiplek om te sien watter die beste pas",
+        "SetDropOff": "Stel aflaaiplek om te sien watter die beste pas",
+        "PickupAt": "Oplaaiplek: {{address}}",
+        "DropOffAt": "Aflaaiplek: {{address}}",
+        "Change": "Verander",
+        "SeatsFree": "{{count}} sitplekke oop",
+        "SeatFree": "1 sitplek oop",
+        "AddressHint": "Bestuurders sien dit eers wanneer jy vra om saam te ry.",
         "GettingThere": "Hoe kom jy daar?",
         "GettingHome": "Kom jy by die huis?",
         "WhatToOffer": "Wat wil jy aanbied?",
@@ -156,5 +167,25 @@
 		"Color": "Kleur",
 		"Bus": "Bus",
 		"Truck": "Vragmotor"
+	},
+	"offers": {
+		"Title": "Aangebode saamritte",
+		"YouDrive": "Jy bestuur",
+		"None": "Nog geen saamritte aangebied nie.",
+		"OnlyGoing": "Saamritte aangebied: {{count}}. Sê dat jy gaan, of dalk, om hulle te sien.",
+		"ToEvent": "Na die geleentheid",
+		"FromEvent": "Van die geleentheid af",
+		"Detour": "tot {{amount}} {{unit}} uit die pad",
+		"ParksAt": "parkeer by {{name}}",
+		"NoRoute": "roete nie gedeel nie",
+		"JustOnce": "Net hierdie keer",
+		"Repeats": "Herhaal: {{days}}",
+		"units": {
+			"minutes": "min",
+			"miles": "myl",
+			"mi": "myl",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

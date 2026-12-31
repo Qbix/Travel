@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Coinnigh é seo ar oscailt: cabhraíonn do shuíomh lena thabhairt faoi deara nuair a théann tú isteach sa charr. Ní shábháiltear é.",
         "Yes": "Is féidir",
         "No": "Níl",
         "to": "chun",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} ar fáil",
+        "OtherRides": "Marcaíochtaí eile ({{count}})",
+        "SetPickup": "Socraigh áit bhailithe chun na cinn is fearr a fheiceáil",
+        "SetDropOff": "Socraigh áit fhágála chun na cinn is fearr a fheiceáil",
+        "PickupAt": "Bailiú: {{address}}",
+        "DropOffAt": "Fágáil: {{address}}",
+        "Change": "Athraigh",
+        "SeatsFree": "Suíocháin saor: {{count}}",
+        "SeatFree": "1 suíochán saor",
+        "AddressHint": "Ní fheiceann tiománaithe é go dtí go n-iarrann tú marcaíocht.",
         "GettingThere": "Conas a rachaidh tú ann?",
         "GettingHome": "Ag dul abhaile?",
         "WhatToOffer": "Cad ba mhaith leat a thairiscint?",
@@ -156,5 +167,25 @@
 		"Color": "Dath",
 		"Bus": "Bus",
 		"Truck": "Trucail"
+	},
+	"offers": {
+		"Title": "Marcaíochtaí ar tairiscint",
+		"YouDrive": "Tá tusa ag tiomáint",
+		"None": "Níl aon mharcaíocht ar fáil fós.",
+		"OnlyGoing": "Marcaíochtaí ar tairiscint: {{count}}. Abair go bhfuil tú ag dul, nó b'fhéidir, chun iad a fheiceáil.",
+		"ToEvent": "Chuig an imeacht",
+		"FromEvent": "Ón imeacht",
+		"Detour": "suas le {{amount}} {{unit}} as an mbealach",
+		"ParksAt": "páirceálfaidh ag {{name}}",
+		"NoRoute": "níor roinneadh an bealach",
+		"JustOnce": "An uair seo amháin",
+		"Repeats": "Athdhéantar: {{days}}",
+		"units": {
+			"minutes": "nóim",
+			"miles": "míle",
+			"mi": "míle",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

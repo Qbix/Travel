@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Biarkan ini terbuka: lokasi Anda membantu mengetahui saat Anda naik ke mobil. Lokasi tidak disimpan.",
         "Yes": "iya nih",
         "No": "Tidak",
         "to": "untuk",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} ditawarkan",
+        "OtherRides": "Tumpangan lain ({{count}})",
+        "SetPickup": "Atur lokasi jemput untuk melihat yang paling cocok",
+        "SetDropOff": "Atur lokasi turun untuk melihat yang paling cocok",
+        "PickupAt": "Jemput: {{address}}",
+        "DropOffAt": "Turun: {{address}}",
+        "Change": "Ubah",
+        "SeatsFree": "{{count}} kursi kosong",
+        "SeatFree": "1 kursi kosong",
+        "AddressHint": "Pengemudi baru melihatnya saat Anda meminta ikut.",
         "GettingThere": "Bagaimana Anda ke sana?",
         "GettingHome": "Bagaimana pulangnya?",
         "WhatToOffer": "Apa yang ingin Anda tawarkan?",
@@ -156,5 +167,25 @@
 		"Color": "Warna",
 		"Bus": "Bus",
 		"Truck": "Truk"
+	},
+	"offers": {
+		"Title": "Tumpangan yang ditawarkan",
+		"YouDrive": "Anda menyetir",
+		"None": "Belum ada tumpangan ditawarkan.",
+		"OnlyGoing": "Tumpangan ditawarkan: {{count}}. Nyatakan Anda akan hadir, atau mungkin, untuk melihatnya.",
+		"ToEvent": "Ke acara",
+		"FromEvent": "Dari acara",
+		"Detour": "hingga {{amount}} {{unit}} memutar",
+		"ParksAt": "parkir di {{name}}",
+		"NoRoute": "rute tidak dibagikan",
+		"JustOnce": "Kali ini saja",
+		"Repeats": "Berulang: {{days}}",
+		"units": {
+			"minutes": "mnt",
+			"miles": "mil",
+			"mi": "mil",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

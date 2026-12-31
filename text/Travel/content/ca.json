@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Mantén això obert: la teva ubicació ajuda a detectar quan puges al cotxe. No es desa.",
         "Yes": "Sí",
         "No": "No",
         "to": "a",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} oferts",
+        "OtherRides": "Altres trajectes ({{count}})",
+        "SetPickup": "Indica on recollir-te per veure quins van millor",
+        "SetDropOff": "Indica on deixar-te per veure quins van millor",
+        "PickupAt": "Recollida: {{address}}",
+        "DropOffAt": "Destinació: {{address}}",
+        "Change": "Canvia",
+        "SeatsFree": "{{count}} places lliures",
+        "SeatFree": "1 plaça lliure",
+        "AddressHint": "Els conductors només ho veuen quan demanes unir-t'hi.",
         "GettingThere": "Com hi aniràs?",
         "GettingHome": "Com tornaràs a casa?",
         "WhatToOffer": "Què voleu oferir?",
@@ -156,5 +167,25 @@
 		"Color": "Color",
 		"Bus": "Autobús",
 		"Truck": "Camió"
+	},
+	"offers": {
+		"Title": "Trajectes oferts",
+		"YouDrive": "Condueixes tu",
+		"None": "Encara no s'ha ofert cap trajecte.",
+		"OnlyGoing": "Trajectes oferts: {{count}}. Indica que hi aniràs, o potser, per veure'ls.",
+		"ToEvent": "Cap a l'esdeveniment",
+		"FromEvent": "Des de l'esdeveniment",
+		"Detour": "fins a {{amount}} {{unit}} de desviament",
+		"ParksAt": "aparca a {{name}}",
+		"NoRoute": "ruta no compartida",
+		"JustOnce": "Només aquesta vegada",
+		"Repeats": "Es repeteix: {{days}}",
+		"units": {
+			"minutes": "min",
+			"miles": "milles",
+			"mi": "milles",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

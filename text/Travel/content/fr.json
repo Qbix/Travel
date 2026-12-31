@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Gardez cette page ouverte : votre position aide à détecter quand vous montez dans la voiture. Elle n'est pas enregistrée.",
         "Yes": "Oui",
         "No": "Non",
         "to": "à",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} proposés",
+        "OtherRides": "Autres trajets ({{count}})",
+        "SetPickup": "Indiquez où vous prendre pour voir les plus adaptés",
+        "SetDropOff": "Indiquez où vous déposer pour voir les plus adaptés",
+        "PickupAt": "Prise en charge : {{address}}",
+        "DropOffAt": "Dépose : {{address}}",
+        "Change": "Modifier",
+        "SeatsFree": "{{count}} places libres",
+        "SeatFree": "1 place libre",
+        "AddressHint": "Les conducteurs ne la voient que si vous demandez à monter.",
         "GettingThere": "Comment y aller ?",
         "GettingHome": "Comment rentrer ?",
         "WhatToOffer": "Que voulez-vous offrir?",
@@ -156,5 +167,25 @@
 		"Color": "Couleur",
 		"Bus": "Bus",
 		"Truck": "Camion"
+	},
+	"offers": {
+		"Title": "Trajets proposés",
+		"YouDrive": "Vous conduisez",
+		"None": "Aucun trajet proposé pour l'instant.",
+		"OnlyGoing": "Trajets proposés : {{count}}. Indiquez que vous venez, ou peut-être, pour les voir.",
+		"ToEvent": "Vers l'événement",
+		"FromEvent": "Depuis l'événement",
+		"Detour": "jusqu'à {{amount}} {{unit}} de détour",
+		"ParksAt": "se gare à {{name}}",
+		"NoRoute": "itinéraire non partagé",
+		"JustOnce": "Cette fois seulement",
+		"Repeats": "Se répète : {{days}}",
+		"units": {
+			"minutes": "min",
+			"miles": "miles",
+			"mi": "miles",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

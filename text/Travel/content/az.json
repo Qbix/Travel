@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Bunu açıq saxlayın: məkanınız maşına mindiyinizi bilməyə kömək edir. O, yadda saxlanmır.",
         "Yes": "Bəli",
         "No": "Yox",
         "to": "üçün",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} təklif",
+        "OtherRides": "Digər gedişlər ({{count}})",
+        "SetPickup": "Ən uyğununu görmək üçün minmə yerini seçin",
+        "SetDropOff": "Ən uyğununu görmək üçün düşmə yerini seçin",
+        "PickupAt": "Minmə yeri: {{address}}",
+        "DropOffAt": "Düşmə yeri: {{address}}",
+        "Change": "Dəyiş",
+        "SeatsFree": "{{count}} boş yer",
+        "SeatFree": "1 boş yer",
+        "AddressHint": "Sürücülər onu yalnız qoşulmaq istədikdə görür.",
         "GettingThere": "Ora necə gedəcəksiniz?",
         "GettingHome": "Evə necə qayıdacaqsan?",
         "WhatToOffer": "Nə təklif etmək istəyirsən?",
@@ -156,5 +167,25 @@
 		"Color": "Rəng",
 		"Bus": "Avtobus",
 		"Truck": "Yük maşını"
+	},
+	"offers": {
+		"Title": "Təklif olunan gedişlər",
+		"YouDrive": "Sürücü sizsiniz",
+		"None": "Hələ gediş təklif edilməyib.",
+		"OnlyGoing": "Təklif olunan gedişlər: {{count}}. Görmək üçün gedəcəyinizi və ya bəlkə gedəcəyinizi bildirin.",
+		"ToEvent": "Tədbirə",
+		"FromEvent": "Tədbirdən",
+		"Detour": "yoldan {{amount}} {{unit}} qədər kənara",
+		"ParksAt": "{{name}} yerində park edir",
+		"NoRoute": "marşrut paylaşılmayıb",
+		"JustOnce": "Yalnız bu dəfə",
+		"Repeats": "Təkrarlanır: {{days}}",
+		"units": {
+			"minutes": "dəq",
+			"miles": "mil",
+			"mi": "mil",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

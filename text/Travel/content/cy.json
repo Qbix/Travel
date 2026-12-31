@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Cadwch hwn ar agor: mae eich lleoliad yn helpu i sylwi pan fyddwch yn mynd i mewn i'r car. Nid yw'n cael ei gadw.",
         "Yes": "Ydw",
         "No": "Na",
         "to": "i",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} wedi'u cynnig",
+        "OtherRides": "Lifftiau eraill ({{count}})",
+        "SetPickup": "Gosodwch fan codi i weld pa rai sy'n gweddu orau",
+        "SetDropOff": "Gosodwch fan gollwng i weld pa rai sy'n gweddu orau",
+        "PickupAt": "Codi: {{address}}",
+        "DropOffAt": "Gollwng: {{address}}",
+        "Change": "Newid",
+        "SeatsFree": "{{count}} sedd wag",
+        "SeatFree": "1 sedd wag",
+        "AddressHint": "Dim ond pan ofynnwch am ymuno y mae gyrwyr yn ei weld.",
         "GettingThere": "Sut byddwch chi’n cyrraedd?",
         "GettingHome": "Sut ewch chi adref?",
         "WhatToOffer": "Beth ydych chi am ei gynnig?",
@@ -156,5 +167,25 @@
 		"Color": "Lliw",
 		"Bus": "Bws",
 		"Truck": "Lori"
+	},
+	"offers": {
+		"Title": "Lifftiau a gynigir",
+		"YouDrive": "Chi sy'n gyrru",
+		"None": "Does dim lifftiau wedi'u cynnig eto.",
+		"OnlyGoing": "Lifftiau a gynigir: {{count}}. Dywedwch eich bod yn mynd, neu efallai, i'w gweld.",
+		"ToEvent": "I'r digwyddiad",
+		"FromEvent": "O'r digwyddiad",
+		"Detour": "hyd at {{amount}} {{unit}} allan o'r ffordd",
+		"ParksAt": "yn parcio yn {{name}}",
+		"NoRoute": "llwybr heb ei rannu",
+		"JustOnce": "Y tro hwn yn unig",
+		"Repeats": "Yn ailadrodd: {{days}}",
+		"units": {
+			"minutes": "mun",
+			"miles": "milltir",
+			"mi": "milltir",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

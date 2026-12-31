@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Nie zamykaj tej strony: Twoja lokalizacja pomaga wykryć, kiedy wsiądziesz do samochodu. Nie jest zapisywana.",
         "Yes": "tak",
         "No": "Nie",
         "to": "do",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "Oferty: {{count}}",
+        "OtherRides": "Inne przejazdy ({{count}})",
+        "SetPickup": "Ustaw miejsce odbioru, aby zobaczyć najlepiej pasujące",
+        "SetDropOff": "Ustaw miejsce wysiadania, aby zobaczyć najlepiej pasujące",
+        "PickupAt": "Odbiór: {{address}}",
+        "DropOffAt": "Wysiadanie: {{address}}",
+        "Change": "Zmień",
+        "SeatsFree": "Wolne miejsca: {{count}}",
+        "SeatFree": "1 wolne miejsce",
+        "AddressHint": "Kierowcy widzą go dopiero, gdy poprosisz o dołączenie.",
         "GettingThere": "Jak tam dotrzesz?",
         "GettingHome": "Jak wrócisz do domu?",
         "WhatToOffer": "Co chcesz zaoferować?",
@@ -156,5 +167,25 @@
 		"Color": "Kolor",
 		"Bus": "Autobus",
 		"Truck": "Ciężarówka"
+	},
+	"offers": {
+		"Title": "Oferowane przejazdy",
+		"YouDrive": "Ty prowadzisz",
+		"None": "Nie ma jeszcze ofert przejazdu.",
+		"OnlyGoing": "Oferowane przejazdy: {{count}}. Zaznacz, że idziesz lub może pójdziesz, aby je zobaczyć.",
+		"ToEvent": "Na wydarzenie",
+		"FromEvent": "Z wydarzenia",
+		"Detour": "do {{amount}} {{unit}} objazdu",
+		"ParksAt": "parkuje: {{name}}",
+		"NoRoute": "trasa nieudostępniona",
+		"JustOnce": "Tylko tym razem",
+		"Repeats": "Powtarza się: {{days}}",
+		"units": {
+			"minutes": "min",
+			"miles": "mil",
+			"mi": "mil",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

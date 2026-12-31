@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "ይህን ክፍት ያቆዩት፦ አካባቢዎ መኪናው ውስጥ ሲገቡ ለማወቅ ይረዳል። አይቀመጥም።",
         "Yes": "አዎ",
         "No": "አይ",
         "to": "ወደ",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} ቀርበዋል",
+        "OtherRides": "ሌሎች ጉዞዎች ({{count}})",
+        "SetPickup": "የሚስማማውን ለማየት የመነሻ ቦታ ያስቀምጡ",
+        "SetDropOff": "የሚስማማውን ለማየት የመውረጃ ቦታ ያስቀምጡ",
+        "PickupAt": "መነሻ፦ {{address}}",
+        "DropOffAt": "መውረጃ፦ {{address}}",
+        "Change": "ቀይር",
+        "SeatsFree": "{{count}} ክፍት መቀመጫዎች",
+        "SeatFree": "1 ክፍት መቀመጫ",
+        "AddressHint": "አሽከርካሪዎች የሚያዩት ለመቀላቀል ሲጠይቁ ብቻ ነው።",
         "GettingThere": "እንዴት ይመጣሉ?",
         "GettingHome": "ወደ ቤት እንዴት ትመለሳለህ?",
         "WhatToOffer": "ምን ማቅረብ ይፈልጋሉ?",
@@ -156,5 +167,25 @@
 		"Color": "ቀለም",
 		"Bus": "አውቶቡስ",
 		"Truck": "የጭነት መኪና"
+	},
+	"offers": {
+		"Title": "የቀረቡ ጉዞዎች",
+		"YouDrive": "እርስዎ ነዎት የሚነዱት",
+		"None": "እስካሁን ምንም ጉዞ አልቀረበም።",
+		"OnlyGoing": "የቀረቡ ጉዞዎች፦ {{count}}። ለማየት እንደሚሄዱ ወይም ምናልባት እንደሚሄዱ ይግለጹ።",
+		"ToEvent": "ወደ ዝግጅቱ",
+		"FromEvent": "ከዝግጅቱ",
+		"Detour": "ከመንገድ እስከ {{amount}} {{unit}} ወጣ",
+		"ParksAt": "{{name}} ላይ ያቆማል",
+		"NoRoute": "መንገዱ አልተጋራም",
+		"JustOnce": "ይህ ጊዜ ብቻ",
+		"Repeats": "ይደጋገማል፦ {{days}}",
+		"units": {
+			"minutes": "ደቂቃ",
+			"miles": "ማይል",
+			"mi": "ማይል",
+			"kilometers": "ኪ.ሜ",
+			"km": "ኪ.ሜ"
+		}
 	}
 }

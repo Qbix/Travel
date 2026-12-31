@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Pustite to odprto: vaša lokacija pomaga zaznati, kdaj vstopite v avto. Ne shranjuje se.",
         "Yes": "Da",
         "No": "Ne",
         "to": "do",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "Ponujenih: {{count}}",
+        "OtherRides": "Drugi prevozi ({{count}})",
+        "SetPickup": "Nastavite kraj vstopa, da vidite najprimernejše",
+        "SetDropOff": "Nastavite kraj izstopa, da vidite najprimernejše",
+        "PickupAt": "Vstop: {{address}}",
+        "DropOffAt": "Izstop: {{address}}",
+        "Change": "Spremeni",
+        "SeatsFree": "Prostih mest: {{count}}",
+        "SeatFree": "1 prosto mesto",
+        "AddressHint": "Vozniki ga vidijo šele, ko prosite za prevoz.",
         "GettingThere": "Kako boste prišli tja?",
         "GettingHome": "Kako boste prišli domov?",
         "WhatToOffer": "Kaj želite ponuditi?",
@@ -156,5 +167,25 @@
 		"Color": "Barva",
 		"Bus": "Avtobus",
 		"Truck": "Tovornjak"
+	},
+	"offers": {
+		"Title": "Ponujeni prevozi",
+		"YouDrive": "Vi vozite",
+		"None": "Prevozov še ni.",
+		"OnlyGoing": "Ponujeni prevozi: {{count}}. Označite, da greste ali morda greste, da jih vidite.",
+		"ToEvent": "Na dogodek",
+		"FromEvent": "Z dogodka",
+		"Detour": "do {{amount}} {{unit}} ovinka",
+		"ParksAt": "parkira: {{name}}",
+		"NoRoute": "pot ni deljena",
+		"JustOnce": "Samo tokrat",
+		"Repeats": "Ponavlja se: {{days}}",
+		"units": {
+			"minutes": "min",
+			"miles": "milj",
+			"mi": "milj",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

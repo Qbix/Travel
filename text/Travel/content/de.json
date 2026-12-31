@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Lass dies geöffnet: Dein Standort hilft zu erkennen, wann du ins Auto steigst. Er wird nicht gespeichert.",
         "Yes": "Ja",
         "No": "Nein",
         "to": "zu",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} angeboten",
+        "OtherRides": "Weitere Fahrten ({{count}})",
+        "SetPickup": "Abholort angeben, um die passendsten zu sehen",
+        "SetDropOff": "Zielort angeben, um die passendsten zu sehen",
+        "PickupAt": "Abholung: {{address}}",
+        "DropOffAt": "Ausstieg: {{address}}",
+        "Change": "Ändern",
+        "SeatsFree": "{{count}} Plätze frei",
+        "SeatFree": "1 Platz frei",
+        "AddressHint": "Fahrer sehen ihn erst, wenn du um Mitfahrt bittest.",
         "GettingThere": "Wie kommst du hin?",
         "GettingHome": "Wie kommst du nach Hause?",
         "WhatToOffer": "Was möchtest du anbieten?",
@@ -156,5 +167,25 @@
 		"Color": "Farbe",
 		"Bus": "Bus",
 		"Truck": "Lkw"
+	},
+	"offers": {
+		"Title": "Angebotene Fahrten",
+		"YouDrive": "Du fährst",
+		"None": "Noch keine Fahrten angeboten.",
+		"OnlyGoing": "Angebotene Fahrten: {{count}}. Sag zu (auch vielleicht), um sie zu sehen.",
+		"ToEvent": "Zur Veranstaltung",
+		"FromEvent": "Von der Veranstaltung",
+		"Detour": "bis zu {{amount}} {{unit}} Umweg",
+		"ParksAt": "parkt bei {{name}}",
+		"NoRoute": "Route nicht geteilt",
+		"JustOnce": "Nur dieses Mal",
+		"Repeats": "Wiederholt sich: {{days}}",
+		"units": {
+			"minutes": "Min.",
+			"miles": "Meilen",
+			"mi": "Meilen",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

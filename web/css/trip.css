@@ -13,10 +13,12 @@
 	font-size: 12px;
 }
 .Travel_trip_preview_tool .Travel_trip_preview_status {
-	float: right;
+	float: right; /* for old browsers */
+	float: inline-end;
 }
 .Travel_trip_preview_tool .Travel_trip_preview_titleContent {
 	float: left;
+	float: inline-start;
 	width: 50%;
 }
 .Travel_trip_preview_tool .Travel_trip_preview_title span {
@@ -25,7 +27,9 @@
 
 .Travel_trip_preview_tool .Travel_trip_preview_title .Travel_trip_preview_time {
 	float: right;
+	float: inline-end;
 	text-align: right;
+	text-align: end;
 }
 .Travel_trip_preview_tool .Streams_participants_tool {
 	position: relative;
@@ -37,3 +41,8 @@
 }
 
 
+
+/* a title written left to right stays readable on a right to left page */
+.Travel_trip_preview_tool .Travel_trip_preview_titleContent {
+	unicode-bidi: plaintext;
+}

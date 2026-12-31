@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Håll det här öppet: din plats hjälper till att märka när du sätter dig i bilen. Den sparas inte.",
         "Yes": "Ja",
         "No": "Nej",
         "to": "till",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} erbjudna",
+        "OtherRides": "Andra skjutsar ({{count}})",
+        "SetPickup": "Ange upphämtningsplats för att se vilka som passar bäst",
+        "SetDropOff": "Ange avsläppningsplats för att se vilka som passar bäst",
+        "PickupAt": "Upphämtning: {{address}}",
+        "DropOffAt": "Avsläppning: {{address}}",
+        "Change": "Ändra",
+        "SeatsFree": "{{count}} lediga platser",
+        "SeatFree": "1 ledig plats",
+        "AddressHint": "Förare ser den först när du ber att få åka med.",
         "GettingThere": "Hur tar du dig dit?",
         "GettingHome": "Hur tar du dig hem?",
         "WhatToOffer": "Vad vill du erbjuda?",
@@ -156,5 +167,25 @@
 		"Color": "Färg",
 		"Bus": "Buss",
 		"Truck": "Lastbil"
+	},
+	"offers": {
+		"Title": "Erbjudna skjutsar",
+		"YouDrive": "Du kör",
+		"None": "Inga skjutsar har erbjudits än.",
+		"OnlyGoing": "Erbjudna skjutsar: {{count}}. Meddela att du går, eller kanske, för att se dem.",
+		"ToEvent": "Till evenemanget",
+		"FromEvent": "Från evenemanget",
+		"Detour": "upp till {{amount}} {{unit}} omväg",
+		"ParksAt": "parkerar vid {{name}}",
+		"NoRoute": "rutten delas inte",
+		"JustOnce": "Bara denna gång",
+		"Repeats": "Upprepas: {{days}}",
+		"units": {
+			"minutes": "min",
+			"miles": "miles",
+			"mi": "miles",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

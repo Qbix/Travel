@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Pidä tämä auki: sijaintisi auttaa huomaamaan, milloin nouset autoon. Sitä ei tallenneta.",
         "Yes": "Joo",
         "No": "Ei",
         "to": "että",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} tarjolla",
+        "OtherRides": "Muut kyydit ({{count}})",
+        "SetPickup": "Aseta noutopaikka nähdäksesi sopivimmat",
+        "SetDropOff": "Aseta jättöpaikka nähdäksesi sopivimmat",
+        "PickupAt": "Nouto: {{address}}",
+        "DropOffAt": "Jättö: {{address}}",
+        "Change": "Vaihda",
+        "SeatsFree": "{{count}} paikkaa vapaana",
+        "SeatFree": "1 paikka vapaana",
+        "AddressHint": "Kuljettajat näkevät sen vasta, kun pyydät kyytiä.",
         "GettingThere": "Miten pääset perille?",
         "GettingHome": "Miten pääset kotiin?",
         "WhatToOffer": "Mitä haluat tarjota?",
@@ -156,5 +167,25 @@
 		"Color": "Väri",
 		"Bus": "Linja-auto",
 		"Truck": "Kuorma-auto"
+	},
+	"offers": {
+		"Title": "Tarjotut kyydit",
+		"YouDrive": "Sinä ajat",
+		"None": "Kyytejä ei ole vielä tarjottu.",
+		"OnlyGoing": "Tarjottuja kyytejä: {{count}}. Näet ne, kun ilmoitat osallistuvasi tai ehkä osallistuvasi.",
+		"ToEvent": "Tapahtumaan",
+		"FromEvent": "Tapahtumasta",
+		"Detour": "enintään {{amount}} {{unit}} mutka",
+		"ParksAt": "pysäköi: {{name}}",
+		"NoRoute": "reittiä ei jaettu",
+		"JustOnce": "Vain tämän kerran",
+		"Repeats": "Toistuu: {{days}}",
+		"units": {
+			"minutes": "min",
+			"miles": "mailia",
+			"mi": "mailia",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

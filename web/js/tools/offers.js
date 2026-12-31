@@ -16,6 +16,52 @@
 		return 3958.8 * 2 * Math.asin(Math.sqrt(a));
 	}
 
+	// the lines beside the car, what matters most first
+	function _notes(ride, text, content) {
+		var t = content.trips;
+		var notes = [];
+		function _add(words, kind) {
+			notes.push({text: words, kind: kind || ''});
+		}
+		if (ride.mine) {
+			_add(ride.driving ? text.YouDrive : (ride.status === 'requested'
+				? '\uD83D\uDE4F ' + t.Requested : t.YourRide), 'mine');
+		} else if (ride.status === 'removed') {
+			_add(t.YouWereRemoved, 'warn');
+		}
+		var known = (ride.minutes !== null && ride.minutes !== undefined);
+		if (known && ride.fits !== false) {
+			_add(t.AddsMinutes.interpolate({minutes: ride.minutes}),
+				(ride.detourType === 'minutes' && ride.detourMax > 0
+					&& ride.minutes > ride.detourMax) ? 'warn' : 'main');
+		}
+		if (ride.fits === false) {
+			_add(t.ProbablyTooFar, 'warn');
+		}
+		_add(!ride.seats ? t.Full : (ride.seats === 1
+			? t.SeatFree : t.SeatsFree.interpolate({count: ride.seats})));
+		if (!ride.mine && ride.status !== 'removed') {
+			_add(ride.autoAccept ? t.AutoAccepts : t.NeedsApproval);
+		}
+		// their own address says more than the driver's limit, once it's known
+		if (!known && !ride.mine && ride.detourMax) {
+			_add(text.Detour.interpolate({
+				amount: ride.detourMax,
+				unit: text.units[ride.detourType] || ride.detourType
+			}));
+		}
+		if (ride.parking) {
+			_add(text.ParksAt.interpolate({name: ride.parking}));
+		}
+		if (!ride.shares && !ride.driving) {
+			_add(text.NoRoute);
+		}
+		if (ride.notAttending) {
+			_add(t.NotAttending, 'warn');
+		}
+		return notes;
+	}
+
 	function _avatar(marker, icon, color) {
 		var google = window.google;
 		function _set(url) {
@@ -77,13 +123,18 @@
 	 * @param {Object} options
 	 *   @param {String} options.publisherId The publisher of the event
 	 *   @param {String} options.streamName The name of the event
-	 *   @param {Q.Event} [options.onNeedRide] Occurs when the user asks for a ride
+	 *   @param {String} [options.tripType] "Travel/to" or "Travel/from", the tab to open
+	 *   @param {Boolean} [options.subscribed=false] Whether they are told of new rides
+	 *   @param {Object} [options.subscribeLocation] Where rides they're told of go
 	 *   @param {Number} [options.maxMiles=10] The map first shows no further than
 	 *     this from the event
 	 */
 	Q.Tool.define("Travel/offers", function () {
 		var tool = this;
 		Q.addStylesheet('{{Travel}}/css/offers.css', {slotName: 'Travel'});
+		Q.addStylesheet('{{Travel}}/css/trip.css', {slotName: 'Travel'});
+		Q.addStylesheet('{{Travel}}/css/car.css', {slotName: 'Travel'});
+		tool.tab = tool.state.tripType;
 		tool.refresh();
 	},
 
@@ -91,7 +142,9 @@
 		publisherId: null,
 		streamName: null,
 		maxMiles: 10,
-		onNeedRide: new Q.Event(),
+		tripType: null,
+		subscribed: false,
+		subscribeLocation: null,
 		onOpen: new Q.Event()
 	},
 
@@ -116,7 +169,8 @@
 					}
 					var data = response.slots.data;
 					if (!data.count) {
-						return $("<p class='Travel_offers_note'>").text(text.None).appendTo($element);
+						$("<p class='Travel_offers_note'>").text(text.None).appendTo($element);
+						return tool.subscribeButton(content, data);
 					}
 					if (!data.details) {
 						return $("<p class='Travel_offers_note'>")
@@ -125,6 +179,89 @@
 					}
 					tool.render(data, text, content, fields);
 				}, {method: 'get', fields: fields});
+			});
+		},
+
+		/**
+		 * Where they'd be picked up or dropped off, which sorts the rides.
+		 * It is kept on this device, and used again when they ask to join.
+		 * @method placeRow
+		 * @param {String} type "Travel/to" or "Travel/from"
+		 * @param {Object} content Travel/content
+		 * @return {jQuery}
+		 */
+		placeRow: function (type, content) {
+			var tool = this;
+			var t = content.trips;
+			var isTo = (type === 'Travel/to');
+			var place = Travel.Trip.passengerPlace(type);
+			var $row = $("<div class='Travel_offers_place' role='button' tabindex='0'>")
+				.toggleClass('Travel_offers_place_none', !place);
+			var $words = $("<span>").appendTo($row);
+			$("<b>").text('\uD83D\uDCCD ' + (place
+				? (isTo ? t.PickupAt : t.DropOffAt).interpolate({address: place.venue})
+				: (isTo ? t.SetPickup : t.SetDropOff)
+			)).appendTo($words);
+			$("<small>").text(t.AddressHint).appendTo($words);
+			if (place) {
+				$("<span class='Travel_offers_change'>").text(t.Change).appendTo($row);
+				$("<button class='Travel_offers_forget'>").text('\u2715')
+					.attr({title: t.RemoveAddress, 'aria-label': t.RemoveAddress})
+					.appendTo($row)
+					.on(Q.Pointer.fastclick, function (e) {
+						e.stopPropagation();
+						Travel.Trip.passengerPlace(type, null);
+						tool.refresh();
+						return false;
+					});
+			}
+			$row.on(Q.Pointer.fastclick, function () {
+				Travel.choosePlace(type, function () {
+					tool.refresh();
+				});
+				return false;
+			});
+			return $row;
+		},
+
+		/**
+		 * To be told when a ride is offered, or to stop being told
+		 * @method subscribeButton
+		 */
+		subscribeButton: function (content, data) {
+			var tool = this;
+			var state = tool.state;
+			var t = content.trips;
+			var location = state.subscribeLocation;
+			if (!location || data.attending === false) {
+				return;
+			}
+			var $box = $("<div class='Travel_offers_subscribe'>").appendTo(tool.element);
+			var $button = $("<button class='Q_button'>").appendTo($box);
+			var $notice = $("<small>").appendTo($box);
+			function _label() {
+				$button.text(state.subscribed ? t.Unsubscribe : t.Subscribe);
+				$notice.text(state.subscribed
+					? t.locationUnsubscribeNotice : t.locationSubscribeNotice);
+			}
+			_label();
+			$button.on(Q.Pointer.fastclick, function () {
+				var on = !state.subscribed;
+				$button.addClass('Q_working');
+				Travel.Trip[on ? 'subscribe' : 'unsubscribe'](
+					tool.tab || 'Travel/to', location,
+					function (err, response) {
+						$button.removeClass('Q_working');
+						var msg = Q.firstErrorMessage(err, response && response.errors);
+						if (msg) {
+							return Q.alert(msg);
+						}
+						state.subscribed = on;
+						on && Travel.Trip.registerDevice();
+						_label();
+					}
+				);
+				return false;
 			});
 		},
 
@@ -202,83 +339,31 @@
 					var index = data.rides.indexOf(ride);
 					var key = ride.publisherId + ' ' + ride.streamName;
 					var color = colors[index % colors.length];
-					var $ride = $("<div class='Travel_offers_ride' tabindex='0'>")
-						.css('border-left-color', ride.route.length ? color : '#ccc')
+					var $ride = $("<div class='Travel_offers_ride'>")
+						.css('border-inline-start-color', ride.route.length ? color : '#888')
 						.toggleClass('Travel_offers_mine', !!ride.mine)
 						.appendTo($panel[type]);
 					$cards[key] = $ride;
 
-					$ride.append(ride.vehicle
-						? Q.Tool.setUpElement('div', 'Travel/car/preview', {
-							vehicle: ride.vehicle, userId: ride.publisherId,
-							height: 100, noDrag: true
-						}, tool.prefix + 'car_' + index)
-						: Q.Tool.setUpElement('div', 'Users/avatar', {
-							userId: ride.publisherId, icon: 40, contents: true
-						}, tool.prefix + 'avatar_' + index));
-
-					var $time = $("<div class='Travel_offers_time'>")
-						.text((type === 'Travel/to' ? text.Arrives : text.Leaves).interpolate({
-							time: ride.time ? new Date(ride.time * 1000).toLocaleTimeString([], {
-								hour: 'numeric', minute: '2-digit'
-							}) : ''
-						}))
-						.appendTo($ride);
-					// how this ride concerns the viewer, ahead of its time, which
-					// leaves the driver's picture in the middle of the card
-					if (ride.mine) {
-						$("<span class='Travel_offers_badge'>")
-							.text(ride.driving ? text.YouDrive : (ride.status === 'requested'
-								? '\uD83D\uDE4F ' + content.trips.Requested
-								: content.trips.YourRide))
-							.prependTo($time);
-					}
-					if (ride.minutes !== null && ride.minutes !== undefined && ride.fits !== false) {
-						$("<b>").text(' · ' + content.trips.AddsMinutes.interpolate({minutes: ride.minutes}))
-							.toggleClass('Travel_offers_long', ride.detourType === 'minutes'
-								&& ride.detourMax > 0 && ride.minutes > ride.detourMax)
-							.appendTo($time);
-					}
-
-					var facts = [];
-					facts.push(ride.seats
-						? text.Seats.interpolate({seats: ride.seats, total: ride.seatsTotal})
-						: content.trips.Full);
-					if (ride.fits === false) {
-						facts.push(content.trips.ProbablyTooFar);
-					}
-					if (ride.detourMax) {
-						var unit = text.units[ride.detourType] || ride.detourType;
-						facts.push(text.Detour.interpolate({amount: ride.detourMax, unit: unit}));
-					}
-					// how to get a seat is no news to someone who has one or asked
-					if (!ride.mine) {
-						facts.push(ride.autoAccept ? content.trips.AutoAccepts : content.trips.NeedsApproval);
-					}
-					if (ride.parking) {
-						facts.push(text.ParksAt.interpolate({name: ride.parking}));
-					}
-					if (!ride.shares && !ride.driving) {
-						facts.push(text.NoRoute);
-					}
-					var $facts = $("<div class='Travel_offers_facts'>").appendTo($ride);
-					Q.each(facts, function (k, fact) {
-						$("<span>").text(fact).appendTo($facts);
-					});
-
-					$("<button class='Q_button Travel_offers_open'>")
-						.text(text.ViewRide)
-						.appendTo($ride)
-						.on(Q.Pointer.fastclick, function (e) {
-							e.stopPropagation();
+					var element = Q.Tool.setUpElement('div', 'Travel/trip/preview', {
+						publisherId: ride.publisherId,
+						streamName: ride.streamName,
+						notes: _notes(ride, text, content),
+						asking: ride.asking,
+						showPlate: ride.mine && ride.status !== 'requested',
+						onTap: function () {
 							Q.handle(tool.state.onOpen, tool, [ride]);
-							return false;
-						});
-
-					$ride.on(Q.Pointer.fastclick, function () {
-						tool.select(tool.selected === key ? null : key);
-					});
+						}
+					}, tool.prefix + 'ride_' + index);
+					$ride.append(element);
+					if (!ride.vehicle) {
+						$ride.addClass('Travel_offers_noCar');
+					}
 				});
+				// after the rides of this direction
+				if (rides.length) {
+					tool.placeRow(type, content).prependTo($panel[type]);
+				}
 			});
 
 			tool.select = function (key, fromMap) {
@@ -304,14 +389,7 @@
 				}
 			};
 
-			var $buttons = $("<div class='Travel_offers_buttons'>").appendTo($element);
-			data.attending && $("<button class='Q_button Travel_offers_need'>")
-				.text(content.trips.NeedRide)
-				.appendTo($buttons)
-				.on(Q.Pointer.fastclick, function () {
-					Q.handle(tool.state.onNeedRide, tool);
-					return false;
-				});
+			tool.subscribeButton(content, data);
 
 			$element.activate();
 			_show(tool.tab);

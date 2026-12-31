@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Panatilihing bukas ito: nakakatulong ang lokasyon mo na matukoy kapag sumakay ka na sa sasakyan. Hindi ito sine-save.",
         "Yes": "Oo",
         "No": "Hindi",
         "to": "sa",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} alok",
+        "OtherRides": "Iba pang sakay ({{count}})",
+        "SetPickup": "Itakda ang sunduan para makita ang pinakabagay",
+        "SetDropOff": "Itakda ang babaan para makita ang pinakabagay",
+        "PickupAt": "Sunduan: {{address}}",
+        "DropOffAt": "Babaan: {{address}}",
+        "Change": "Palitan",
+        "SeatsFree": "{{count}} bakanteng upuan",
+        "SeatFree": "1 bakanteng upuan",
+        "AddressHint": "Makikita lang ito ng drayber kapag humiling kang sumabay.",
         "GettingThere": "Paano ka pupunta?",
         "GettingHome": "Paano ka uuwi?",
         "WhatToOffer": "Ano ang gusto mong mag-alok?",
@@ -156,5 +167,25 @@
 		"Color": "Kulay",
 		"Bus": "Bus",
 		"Truck": "Trak"
+	},
+	"offers": {
+		"Title": "Mga alok na sakay",
+		"YouDrive": "Ikaw ang magmamaneho",
+		"None": "Wala pang alok na sakay.",
+		"OnlyGoing": "Alok na sakay: {{count}}. Sabihing pupunta ka, o baka, para makita ang mga ito.",
+		"ToEvent": "Papunta sa event",
+		"FromEvent": "Mula sa event",
+		"Detour": "hanggang {{amount}} {{unit}} paglihis",
+		"ParksAt": "paparada sa {{name}}",
+		"NoRoute": "hindi ibinahagi ang ruta",
+		"JustOnce": "Ngayon lang",
+		"Repeats": "Umuulit: {{days}}",
+		"units": {
+			"minutes": "min",
+			"miles": "milya",
+			"mi": "milya",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "请保持此页面打开：您的位置用于判断您是否已上车，不会被保存。",
         "Yes": "是",
         "No": "没有",
         "to": "至",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}}个车位信息",
+        "OtherRides": "其他拼车（{{count}}）",
+        "SetPickup": "设置上车点，查看最合适的拼车",
+        "SetDropOff": "设置下车点，查看最合适的拼车",
+        "PickupAt": "上车点：{{address}}",
+        "DropOffAt": "下车点：{{address}}",
+        "Change": "更改",
+        "SeatsFree": "剩余{{count}}个座位",
+        "SeatFree": "剩余1个座位",
+        "AddressHint": "仅当您请求加入时，司机才能看到。",
         "GettingThere": "你怎么去？",
         "GettingHome": "你怎么回家？",
         "WhatToOffer": "你想提供什么？",
@@ -156,5 +167,25 @@
 		"Color": "颜色",
 		"Bus": "公交车/客车",
 		"Truck": "卡车"
+	},
+	"offers": {
+		"Title": "可搭乘的拼车",
+		"YouDrive": "由您驾驶",
+		"None": "暂时没有人提供拼车。",
+		"OnlyGoing": "已有{{count}}个拼车。请表明您会参加或可能参加后查看。",
+		"ToEvent": "前往活动",
+		"FromEvent": "活动返程",
+		"Detour": "最多绕行{{amount}}{{unit}}",
+		"ParksAt": "停车于{{name}}",
+		"NoRoute": "未分享路线",
+		"JustOnce": "仅此一次",
+		"Repeats": "重复：{{days}}",
+		"units": {
+			"minutes": "分钟",
+			"miles": "英里",
+			"mi": "英里",
+			"kilometers": "公里",
+			"km": "公里"
+		}
 	}
 }

@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Nechte toto otevřené: vaše poloha pomáhá poznat, kdy nastoupíte do auta. Neukládá se.",
         "Yes": "Ano",
         "No": "Ne",
         "to": "na",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "Nabídek: {{count}}",
+        "OtherRides": "Další jízdy ({{count}})",
+        "SetPickup": "Zadejte místo nástupu a uvidíte, které se hodí nejlépe",
+        "SetDropOff": "Zadejte místo výstupu a uvidíte, které se hodí nejlépe",
+        "PickupAt": "Nástup: {{address}}",
+        "DropOffAt": "Výstup: {{address}}",
+        "Change": "Změnit",
+        "SeatsFree": "Volných míst: {{count}}",
+        "SeatFree": "1 volné místo",
+        "AddressHint": "Řidiči ho uvidí, až když požádáte o svezení.",
         "GettingThere": "Jak se tam dostanete?",
         "GettingHome": "Jak se dostanete domů?",
         "WhatToOffer": "Co chcete nabídnout?",
@@ -156,5 +167,25 @@
 		"Color": "Barva",
 		"Bus": "Autobus",
 		"Truck": "Nákladní auto"
+	},
+	"offers": {
+		"Title": "Nabízené jízdy",
+		"YouDrive": "Řídíte vy",
+		"None": "Zatím nejsou nabízeny žádné jízdy.",
+		"OnlyGoing": "Nabízené jízdy: {{count}}. Potvrďte, že půjdete nebo možná půjdete, a uvidíte je.",
+		"ToEvent": "Na akci",
+		"FromEvent": "Z akce",
+		"Detour": "zajížďka až {{amount}} {{unit}}",
+		"ParksAt": "parkuje: {{name}}",
+		"NoRoute": "trasa není sdílena",
+		"JustOnce": "Jen tentokrát",
+		"Repeats": "Opakuje se: {{days}}",
+		"units": {
+			"minutes": "min",
+			"miles": "mil",
+			"mi": "mil",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

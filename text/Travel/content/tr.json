@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Bunu açık tutun: konumunuz arabaya bindiğinizi anlamaya yardımcı olur. Kaydedilmez.",
         "Yes": "Evet",
         "No": "Yok hayır",
         "to": "için",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} teklif",
+        "OtherRides": "Diğer yolculuklar ({{count}})",
+        "SetPickup": "En uygunları görmek için alınacağınız yeri belirleyin",
+        "SetDropOff": "En uygunları görmek için bırakılacağınız yeri belirleyin",
+        "PickupAt": "Alınış: {{address}}",
+        "DropOffAt": "Bırakılış: {{address}}",
+        "Change": "Değiştir",
+        "SeatsFree": "{{count}} boş koltuk",
+        "SeatFree": "1 boş koltuk",
+        "AddressHint": "Sürücüler onu yalnızca katılmak istediğinizde görür.",
         "GettingThere": "Oraya nasıl gideceksiniz?",
         "GettingHome": "Eve nasıl döneceksin?",
         "WhatToOffer": "Ne teklif etmek istersin",
@@ -156,5 +167,25 @@
 		"Color": "Renk",
 		"Bus": "Otobüs",
 		"Truck": "Kamyon"
+	},
+	"offers": {
+		"Title": "Teklif edilen yolculuklar",
+		"YouDrive": "Siz sürüyorsunuz",
+		"None": "Henüz yolculuk teklifi yok.",
+		"OnlyGoing": "Teklif edilen yolculuk: {{count}}. Görmek için gideceğinizi veya belki gideceğinizi belirtin.",
+		"ToEvent": "Etkinliğe",
+		"FromEvent": "Etkinlikten",
+		"Detour": "yoldan en fazla {{amount}} {{unit}} sapma",
+		"ParksAt": "{{name}} yerine park edecek",
+		"NoRoute": "rota paylaşılmıyor",
+		"JustOnce": "Yalnızca bu sefer",
+		"Repeats": "Tekrarlanır: {{days}}",
+		"units": {
+			"minutes": "dk",
+			"miles": "mil",
+			"mi": "mil",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

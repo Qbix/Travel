@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Mantén isto aberto: a túa localización axuda a detectar cando subes ao coche. Non se garda.",
         "Yes": "Si",
         "No": "Non",
         "to": "a",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} ofrecidas",
+        "OtherRides": "Outras viaxes ({{count}})",
+        "SetPickup": "Indica onde recollerte para ver cales encaixan mellor",
+        "SetDropOff": "Indica onde deixarte para ver cales encaixan mellor",
+        "PickupAt": "Recollida: {{address}}",
+        "DropOffAt": "Destino: {{address}}",
+        "Change": "Cambiar",
+        "SeatsFree": "{{count}} prazas libres",
+        "SeatFree": "1 praza libre",
+        "AddressHint": "Os condutores só o ven cando pides unirte.",
         "GettingThere": "Como vas chegar?",
         "GettingHome": "Como volves á casa?",
         "WhatToOffer": "Que queres ofrecer?",
@@ -156,5 +167,25 @@
 		"Color": "Cor",
 		"Bus": "Autobús",
 		"Truck": "Camión"
+	},
+	"offers": {
+		"Title": "Viaxes ofrecidas",
+		"YouDrive": "Conduces ti",
+		"None": "Aínda non se ofrecen viaxes.",
+		"OnlyGoing": "Viaxes ofrecidas: {{count}}. Indica que irás, ou quizais, para velas.",
+		"ToEvent": "Ao evento",
+		"FromEvent": "Desde o evento",
+		"Detour": "ata {{amount}} {{unit}} de desvío",
+		"ParksAt": "aparca en {{name}}",
+		"NoRoute": "ruta non compartida",
+		"JustOnce": "Só esta vez",
+		"Repeats": "Repítese: {{days}}",
+		"units": {
+			"minutes": "min",
+			"miles": "millas",
+			"mi": "millas",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

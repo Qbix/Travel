@@ -687,15 +687,24 @@ function _typecastRoutes(routes){
 }
 
 function _asBounds(boundsObject){
+    if (!boundsObject || !boundsObject.southwest) {
+        return boundsObject; // converted already
+    }
     return new google.maps.LatLngBounds(_asLatLng(boundsObject.southwest),
                                    _asLatLng(boundsObject.northeast));
 }
 
 function _asLatLng(latLngObject){
+    if (!latLngObject || typeof latLngObject.lat === 'function') {
+        return latLngObject;
+    }
     return new google.maps.LatLng(latLngObject.lat, latLngObject.lng);
 }
 
 function _asPath(encodedPolyObject){
+    if (!encodedPolyObject || !encodedPolyObject.points) {
+        return encodedPolyObject || [];
+    }
     return google.maps.geometry.encoding.decodePath( encodedPolyObject.points );
 }
 

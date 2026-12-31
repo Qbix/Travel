@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Żomm din miftuħa: il-post tiegħek jgħin biex jinduna meta titla' fil-karozza. Ma jiġix salvat.",
         "Yes": "Iva",
         "No": "Le",
         "to": "lil",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} offruti",
+        "OtherRides": "Vjaġġi oħra ({{count}})",
+        "SetPickup": "Agħżel fejn tinġabar biex tara liema joqogħdu l-aħjar",
+        "SetDropOff": "Agħżel fejn tinżel biex tara liema joqogħdu l-aħjar",
+        "PickupAt": "Ġbir: {{address}}",
+        "DropOffAt": "Inżul: {{address}}",
+        "Change": "Biddel",
+        "SeatsFree": "{{count}} postijiet vojta",
+        "SeatFree": "Post vojt 1",
+        "AddressHint": "Is-sewwieqa jarawh biss meta titlob li tingħaqad.",
         "GettingThere": "Kif se tasal hemm?",
         "GettingHome": "Kif se tmur lura d-dar?",
         "WhatToOffer": "Xi trid toffri?",
@@ -156,5 +167,25 @@
 		"Color": "Kulur",
 		"Bus": "Karozza tal-linja",
 		"Truck": "Trakk"
+	},
+	"offers": {
+		"Title": "Vjaġġi offruti",
+		"YouDrive": "Qed issuq int",
+		"None": "Għad ma ġie offrut l-ebda vjaġġ.",
+		"OnlyGoing": "Vjaġġi offruti: {{count}}. Għid li sejjer, jew forsi, biex tarahom.",
+		"ToEvent": "Lejn l-avveniment",
+		"FromEvent": "Mill-avveniment",
+		"Detour": "sa {{amount}} {{unit}} barra mit-triq",
+		"ParksAt": "jipparkja f'{{name}}",
+		"NoRoute": "ir-rotta mhix kondiviża",
+		"JustOnce": "Din id-darba biss",
+		"Repeats": "Jirrepeti: {{days}}",
+		"units": {
+			"minutes": "min",
+			"miles": "mili",
+			"mi": "mili",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

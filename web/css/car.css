@@ -145,6 +145,10 @@
 	margin: 0;
 	display: block;
 }
-.Travel_trip_note { flex: 1 1 0; min-width: 0; font-size: 13px; line-height: 1.3; }
+.Travel_trip_note { flex: 1 1 0; min-width: 0; font-size: 13px; line-height: 1.3; text-align: start; }
+.Travel_trip_line { padding: 1px 0; }
+.Travel_trip_line[data-kind=main] { font-weight: bold; font-size: 15px; }
+.Travel_trip_line[data-kind=warn] { color: #d98200; font-weight: bold; }
+.Travel_trip_line[data-kind=mine] { display: table; padding: 1px 10px; margin-bottom: 3px; border-radius: 10px; background: #ffd666; color: #4a3500; font-weight: bold; }
 .Travel_asking { display: inline-block; position: relative; vertical-align: top; text-align: center; }
 .Travel_asking > * { opacity: .5; }

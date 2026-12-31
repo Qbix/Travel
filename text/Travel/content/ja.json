@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "このまま開いておいてください。位置情報は、車に乗ったことを検知するために使われます。保存はされません。",
         "Yes": "はい",
         "No": "いいえ",
         "to": "に",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}}件の募集",
+        "OtherRides": "ほかの相乗り（{{count}}）",
+        "SetPickup": "乗車場所を設定すると合う順に表示します",
+        "SetDropOff": "降車場所を設定すると合う順に表示します",
+        "PickupAt": "乗車：{{address}}",
+        "DropOffAt": "降車：{{address}}",
+        "Change": "変更",
+        "SeatsFree": "空席{{count}}",
+        "SeatFree": "空席1",
+        "AddressHint": "ドライバーに表示されるのは参加を依頼した時だけです。",
         "GettingThere": "会場までの移動手段は？",
         "GettingHome": "帰りはどうする？",
         "WhatToOffer": "何を提供したいですか？",
@@ -156,5 +167,25 @@
 		"Color": "色",
 		"Bus": "バス",
 		"Truck": "トラック"
+	},
+	"offers": {
+		"Title": "募集中の相乗り",
+		"YouDrive": "あなたが運転",
+		"None": "募集中の相乗りはまだありません。",
+		"OnlyGoing": "募集中の相乗り：{{count}}件。「参加」か「たぶん」にすると表示されます。",
+		"ToEvent": "会場へ",
+		"FromEvent": "会場から",
+		"Detour": "寄り道は{{amount}}{{unit}}まで",
+		"ParksAt": "{{name}}に駐車",
+		"NoRoute": "ルート非公開",
+		"JustOnce": "今回のみ",
+		"Repeats": "繰り返し：{{days}}",
+		"units": {
+			"minutes": "分",
+			"miles": "マイル",
+			"mi": "マイル",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

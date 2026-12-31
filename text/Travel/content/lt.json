@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Palikite atidarytą: jūsų vieta padeda pastebėti, kada įlipate į automobilį. Ji neįrašoma.",
         "Yes": "Taip",
         "No": "Ne",
         "to": "į",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "Pasiūlyta: {{count}}",
+        "OtherRides": "Kitos kelionės ({{count}})",
+        "SetPickup": "Nurodykite paėmimo vietą ir matysite tinkamiausias",
+        "SetDropOff": "Nurodykite išlaipinimo vietą ir matysite tinkamiausias",
+        "PickupAt": "Paėmimas: {{address}}",
+        "DropOffAt": "Išlaipinimas: {{address}}",
+        "Change": "Keisti",
+        "SeatsFree": "Laisvų vietų: {{count}}",
+        "SeatFree": "1 laisva vieta",
+        "AddressHint": "Vairuotojai ją mato tik kai paprašote prisijungti.",
         "GettingThere": "Kaip nuvyksite?",
         "GettingHome": "Kaip grįšite namo?",
         "WhatToOffer": "Ką norite pasiūlyti?",
@@ -156,5 +167,25 @@
 		"Color": "Spalva",
 		"Bus": "Autobusas",
 		"Truck": "Sunkvežimis"
+	},
+	"offers": {
+		"Title": "Siūlomos kelionės",
+		"YouDrive": "Jūs vairuojate",
+		"None": "Kelionių dar nepasiūlyta.",
+		"OnlyGoing": "Siūloma kelionių: {{count}}. Pažymėkite, kad eisite ar galbūt eisite, ir jas matysite.",
+		"ToEvent": "Į renginį",
+		"FromEvent": "Iš renginio",
+		"Detour": "iki {{amount}} {{unit}} lankstas",
+		"ParksAt": "statys: {{name}}",
+		"NoRoute": "maršrutas nebendrinamas",
+		"JustOnce": "Tik šį kartą",
+		"Repeats": "Kartojasi: {{days}}",
+		"units": {
+			"minutes": "min.",
+			"miles": "mylios",
+			"mi": "mylios",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

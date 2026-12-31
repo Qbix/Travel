@@ -708,11 +708,14 @@ Q.Tool.define({
 			userId: userId,
 			state: state
 		};
-		Q.req('Travel/state', 'stream', function(){
-			// last argumant always should be callback
+		Q.req('Travel/state', 'stream', function () {
+			var context = this;
 			var args = Array.prototype.slice.call(arguments);
-			args.push(callback);
-			Q.handle(Travel.Trip.refreshStreams, this, args);
+			// this ride only: the general refresh is skipped if one ran moments
+			// ago, and a parked car would go on showing the old route
+			Streams.Stream.refresh(publisherId, streamName, function () {
+				Q.handle(callback, context, args);
+			}, {messages: true, evenIfNotRetained: true});
 		}, {
 			method: 'post',
 			fields: fields
@@ -850,6 +853,85 @@ Q.Tool.define({
 			localStorage.removeItem(key);
 		}
 		return place;
+	};
+
+	/**
+	 * Ask where to be picked up or dropped off, and keep it for next time
+	 * @method choosePlace
+	 * @static
+	 * @param {String} tripType "Travel/to" or "Travel/from"
+	 * @param {Function} callback receives the place which was chosen
+	 */
+	Travel.choosePlace = function (tripType, callback) {
+		Q.Places.Dialogs.location(function (coordinates) {
+			if (!coordinates) {
+				return;
+			}
+			coordinates.geocode(function () {
+				var place = Q.take(this, [
+					'latitude', 'longitude', 'distance', 'placeId', 'venue'
+				]);
+				Travel.Trip.passengerPlace(tripType, place);
+				Q.handle(callback, Travel, [place]);
+			});
+		});
+	};
+
+	/**
+	 * The rides offered to and from an event, in a dialog. Another person's
+	 * ride opens on top of it, so that closing it comes back to the list.
+	 * @method offeredRides
+	 * @static
+	 * @param {Object} options
+	 *   @param {String} options.publisherId Of the event, or of a trip to it
+	 *   @param {String} options.streamName
+	 *   @param {String} options.title
+	 *   @param {String} [options.emoji]
+	 *   @param {Object} [options.tool] Other options of the Travel/offers tool
+	 *   @param {Function} [options.onOwn] Receives the stream of their own ride,
+	 *     after the dialog closes
+	 */
+	Travel.offeredRides = function (options) {
+		var $content = Q.jQuery('<div>').tool('Travel/offers', Q.extend({
+			publisherId: options.publisherId,
+			streamName: options.streamName
+		}, options.tool));
+		Q.Dialogs.push({
+			title: options.title,
+			emoji: options.emoji || '\uD83D\uDE97',
+			className: 'Travel_offers_dialog',
+			removeOnClose: true,
+			content: $content[0],
+			onActivate: function (dialog) {
+				var offers = Q.Tool.from($content[0], 'Travel/offers');
+				if (!offers) {
+					return;
+				}
+				offers.state.onOpen.set(function (ride) {
+					Q.Streams.get(ride.publisherId, ride.streamName, function (err) {
+						if (err) {
+							return;
+						}
+						if (ride.mine && options.onOwn) {
+							Q.Dialogs.close(dialog);
+							return Q.handle(options.onOwn, this, [this]);
+						}
+						Q.invoke({
+							title: this.fields.title,
+							className: 'Travel_trip_dialog',
+							removeOnClose: true,
+							content: Q.jQuery('<div>').tool('Travel/trip', {
+								publisherId: ride.publisherId,
+								streamName: ride.streamName
+							})[0],
+							onClose: function () {
+								offers.refresh();
+							}
+						});
+					});
+				}, offers);
+			}
+		});
 	};
 
 	Q.Users.onLogout.set(function () {

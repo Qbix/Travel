@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Acha hii ikiwa wazi: mahali ulipo husaidia kutambua unapoingia kwenye gari. Hapahifadhiwi.",
         "Yes": "Ndiyo",
         "No": "Hapana",
         "to": "kwa",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} zimetolewa",
+        "OtherRides": "Safari nyingine ({{count}})",
+        "SetPickup": "Weka mahali pa kuchukuliwa ili uone zinazokufaa zaidi",
+        "SetDropOff": "Weka mahali pa kushushwa ili uone zinazokufaa zaidi",
+        "PickupAt": "Kuchukuliwa: {{address}}",
+        "DropOffAt": "Kushushwa: {{address}}",
+        "Change": "Badilisha",
+        "SeatsFree": "Viti {{count}} viko wazi",
+        "SeatFree": "Kiti 1 kiko wazi",
+        "AddressHint": "Madereva huliona tu unapoomba kujiunga.",
         "GettingThere": "Utafikaje huko?",
         "GettingHome": "Utarudije nyumbani?",
         "WhatToOffer": "Unataka kutoa nini?",
@@ -156,5 +167,25 @@
 		"Color": "Rangi",
 		"Bus": "Basi",
 		"Truck": "Lori"
+	},
+	"offers": {
+		"Title": "Safari zilizotolewa",
+		"YouDrive": "Unaendesha wewe",
+		"None": "Hakuna safari zilizotolewa bado.",
+		"OnlyGoing": "Safari zilizotolewa: {{count}}. Sema unaenda, au huenda, ili uzione.",
+		"ToEvent": "Kwenda kwenye tukio",
+		"FromEvent": "Kutoka kwenye tukio",
+		"Detour": "hadi {{amount}} {{unit}} nje ya njia",
+		"ParksAt": "anaegesha {{name}}",
+		"NoRoute": "njia haijashirikiwa",
+		"JustOnce": "Mara hii tu",
+		"Repeats": "Hurudiwa: {{days}}",
+		"units": {
+			"minutes": "dak",
+			"miles": "maili",
+			"mi": "maili",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

@@ -256,6 +256,16 @@
 					});
 				});
 
+				$te.on(Q.Pointer.fastclick, "button[name=changePlace]", function () {
+					Travel.choosePlace(
+						state.tripStream.getAttribute('type'),
+						function () {
+							tool.showSavedPlace();
+						}
+					);
+					return false;
+				});
+
 				// pickMeUp button handler
 				$te.on(Q.Pointer.fastclick, "button[name=pickMeUp]", function () {
 					var $button = $(this);
@@ -270,19 +280,18 @@
 						_choose();
 					});
 
-					// always ask where: it may not be where they were last time
+					// the address they chose before is used again, and the button
+					// says which it is, otherwise they are asked for one
 					function _choose () {
-						Q.Places.Dialogs.location(function (coordinates) {
-							if (!coordinates) {
-								return;
-							}
-							coordinates.geocode(function () {
-								loc = Q.take(this, [
-									'latitude', 'longitude', 'distance', 'placeId', 'venue'
-								]);
-								Travel.Trip.passengerPlace(tripType, loc);
-								_continue();
-							});
+						var saved = Travel.Trip.passengerPlace(tripType);
+						if (saved) {
+							loc = Q.extend({}, saved);
+							return _continue();
+						}
+						Travel.choosePlace(tripType, function (place) {
+							loc = place;
+							tool.showSavedPlace();
+							_continue();
 						});
 					}
 					
@@ -532,7 +541,11 @@
 									.activate();
 								if (fields.passenger) {
 									tool.showNotAttending();
+									tool.showSavedPlace();
 								}
+								tool.showOtherRides();
+								tool.showPickups();
+								tool.setWatchLocation();
 								tool.showVehicle(state.tripStream.getAttribute('vehicle'));
 								if(fields.mapType == "Travel/navigation"){
 									navigation = state.navigation = tool.child('Travel_navigation', 'Travel/navigation');
@@ -772,6 +785,7 @@
 
 									// decide whether need to start or stop watch user location
 									tool.setWatchLocation();
+									tool.showPickups();
 								}, tool);
 
 								// on user state changed event
@@ -794,6 +808,10 @@
 
 										// decide whether need to start or stop watch user location
 										tool.setWatchLocation();
+									}
+
+									if (state.isDriver) {
+										tool.showPickups();
 									}
 
 									// if passenger picked up - hide button pickedUp
@@ -881,6 +899,10 @@
 									var text = state.isDriver ?
 										state.text.trip.pickUpName.interpolate({name: instructions.passengerName}) :
 										state.text.trip.pickedUp;
+
+									if (state.isDriver) {
+										return tool.showPickups();
+									}
 
 									$("button[name=pickedUp]", tool.element)
 										.html(text)
@@ -1038,6 +1060,150 @@
 						tripStreamName: state.streamName
 					}
 				});
+			},
+			/**
+			 * While the ride is under way and the passenger is still waiting, send
+			 * where they are, so the server can tell when they travel with the driver.
+			 * @method startRideAlong
+			 */
+			startRideAlong: function () {
+				var tool = this;
+				var state = tool.state;
+				if (state.rideAlongId !== undefined || !navigator.geolocation) {
+					return;
+				}
+				var sent = 0;
+				tool.$('.Travel_trip_rideAlong').show();
+				state.rideAlongId = navigator.geolocation.watchPosition(function (pos) {
+					if (Date.now() - sent < 4000) {
+						return;
+					}
+					sent = Date.now();
+					Q.req('Travel/coordinates', 'stream', function () {
+						Travel.Trip.refreshStreams(function () {});
+					}, {
+						method: 'post',
+						fields: {
+							publisherId: state.publisherId,
+							streamName: state.streamName,
+							live: 1,
+							coordinates: {
+								latitude: pos.coords.latitude,
+								longitude: pos.coords.longitude,
+								accuracy: pos.coords.accuracy
+							}
+						}
+					});
+				}, function (err) {
+					console.warn('Travel/trip: ' + err.message);
+					tool.$('.Travel_trip_rideAlong').hide();
+				}, {enableHighAccuracy: true, maximumAge: 0});
+			},
+			/**
+			 * @method stopRideAlong
+			 */
+			stopRideAlong: function () {
+				var tool = this;
+				var state = tool.state;
+				tool.$('.Travel_trip_rideAlong').hide();
+				if (state.rideAlongId !== undefined) {
+					navigator.geolocation.clearWatch(state.rideAlongId);
+					delete state.rideAlongId;
+				}
+			},
+			/**
+			 * Buttons for marking pickups, which stay there however late
+			 * the page is opened: one per waiting rider for the driver,
+			 * "I was picked up" for a rider.
+			 * @method showPickups
+			 */
+			showPickups: function () {
+				var tool = this;
+				var state = tool.state;
+				if (!state.isDriver) {
+					tool.$('.Travel_trip_actions button[name=pickedUp]')
+					.off(Q.Pointer.fastclick).on(Q.Pointer.fastclick, function () {
+						Travel.Trip.state(state.publisherId, state.streamName, state.currentUserId, 'riding');
+					});
+					return;
+				}
+				Streams.get.force(state.publisherId, state.streamName, function (err, stream, extra) {
+					if (err) return;
+					var $list = tool.$('.Travel_trip_waiting').empty();
+					if (stream.getAttribute('state') !== 'started') {
+						return;
+					}
+					Q.each(extra && extra.participants, function (userId) {
+						if (userId === state.publisherId || this.state !== 'participating'
+						|| this.getExtra('state') !== 'waiting') {
+							return;
+						}
+						var $button = $('<button class="Q_button" name="pickedUpRider">')
+							.attr('data-userid', userId).appendTo($list);
+						Streams.Avatar.get(userId, function (err, avatar) {
+							$button.text(state.text.trip.pickUpName.interpolate({
+								name: err ? '' : avatar.displayName({short: true})
+							}));
+						});
+						$button.on(Q.Pointer.fastclick, function () {
+							$button.addClass('Q_working');
+							Travel.Trip.state(state.publisherId, state.streamName, userId, 'riding', function () {
+								tool.showPickups();
+							});
+						});
+					});
+				}, {participants: 100});
+			},
+			/**
+			 * Say under the button which saved address it will use. The button's
+			 * own words are set by Travel/trip/requests.
+			 * @method showSavedPlace
+			 */
+			showSavedPlace: function () {
+				var tool = this;
+				var state = tool.state;
+				var t = state.text.trips;
+				var type = state.tripStream.getAttribute('type');
+				var place = Travel.Trip.passengerPlace(type);
+				var words = place && (type === 'Travel/from' ? t.DropOffAt : t.PickupAt)
+					.interpolate({address: place.venue}) + ' \u00B7 ' + t.Change;
+				tool.$('.Travel_trip_change')
+					.text(words || '')
+					.toggleClass('Travel_trip_change_none', !place);
+			},
+			/**
+			 * A way to the event's other rides, for whoever is looking at one
+			 * @method showOtherRides
+			 */
+			showOtherRides: function () {
+				var tool = this;
+				var state = tool.state;
+				// a ride opened from the list already has the list under it
+				if (tool.$(tool.element).closest('.Travel_trip_dialog').length) {
+					return;
+				}
+				var fields = {publisherId: state.publisherId, streamName: state.streamName};
+				Q.req('Travel/offers', 'data', function (err, response) {
+					var data = Q.getObject('slots.data', response);
+					if (!data || !data.details || !data.event || data.count < 2
+					|| tool.$('.Travel_trip_others').length) {
+						return;
+					}
+					Travel.offersText(function (content, text) {
+						$("<div class='Travel_trip_others' role='button' tabindex='0'>")
+							.text(content.trips.OtherRides.interpolate({count: data.count - 1}))
+							.appendTo(tool.$('.Travel_trip_actions'))
+							.on(Q.Pointer.fastclick, function () {
+								Travel.offeredRides({
+									publisherId: data.event.publisherId,
+									streamName: data.event.streamName,
+									title: text.Title,
+									tool: {tripType: state.tripStream.getAttribute('type')}
+								});
+								return false;
+							});
+					});
+				}, {method: 'get', fields: fields});
 			},
 			zoomToCenter: function (coords) {
 				var tool = this;
@@ -1219,6 +1385,13 @@
 						tool.stopWatchLocation();
 					}
 					return;
+				}
+
+				// a passenger waiting for a ride under way: notice when they get in
+				if (state.tripState === 'started' && state.participantState === 'waiting') {
+					tool.startRideAlong();
+				} else {
+					tool.stopRideAlong();
 				}
 
 				// for passengers
@@ -1694,6 +1867,7 @@
 					var state = this.state;
 
 					tool.stopWatchLocation();
+					tool.stopRideAlong();
 
 					for (var intervalId in state.intervalIds) {
 						// we can use any argument (null, undefined, ...)
@@ -1724,7 +1898,7 @@
 		+ '</div>'
 		+ '{{#if driver}}'
 		+ '	<button class="Q_button" name="startDriving">{{trip.startDriving}}</button>'
-		+ '	<button class="Q_button" name="pickedUp">{{trip.pickUpName}}</button>'
+		+ '	<div class="Travel_trip_waiting"></div>'
 		+ '	<button class="Q_button" name="tripComplete">{{trip.tripComplete}}</button>'
 		+ '	<button class="Q_button" name="tripCancel">{{trip.driverDiscontinue}}</button>'
 		+ '	<div class="Travel_trip_maps">'
@@ -1736,7 +1910,9 @@
 		+ '{{/if}}'
 		+ '{{#if passenger}}'
 		+ '	<button class="Q_button" name="pickMeUp">{{trip.pickMeUp}}</button>'
+		+ '	<button class="Travel_trip_change Travel_trip_change_none" name="changePlace">{{trips.Change}}</button>'
 		+ '	<button class="Q_button" name="pickedUp">{{trip.pickedUp}}</button>'
+		+ '	<div class="Travel_trip_rideAlong" style="display:none">{{trip.rideAlongNote}}</div>'
 		+ '	<button class="Q_button" name="pickupLocation">{{trip.pickupLocation}}</button>'
 		+ '	<button class="Q_button" name="tripRefuse">{{trip.passengerRefuse}}</button>'
 		+ '{{/if}}'

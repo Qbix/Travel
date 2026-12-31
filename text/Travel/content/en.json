@@ -32,6 +32,7 @@
 		"LeftRideSubject": "{{name}} left the ride"
 	},
     "trip": {
+        "rideAlongNote": "Keep this open: your location helps notice when you get in the car. It isn't saved.",
         "googleMaps": "Google Maps",
         "appleMaps": "Apple Maps",
         "externalMapsNote": "Other map apps won't read the trip chat aloud",
@@ -94,6 +95,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} offered",
+        "OtherRides": "Other rides ({{count}})",
+        "SetPickup": "Set pickup location to see which fit best",
+        "SetDropOff": "Set drop-off location to see which fit best",
+        "PickupAt": "Pickup: {{address}}",
+        "DropOffAt": "Drop-off: {{address}}",
+        "Change": "Change",
+        "SeatsFree": "{{count}} seats free",
+        "SeatFree": "1 seat free",
+        "AddressHint": "Drivers see it only when you ask to join.",
         "GettingThere": "Getting there?",
         "GettingHome": "Getting home?",
         "WhatToOffer": "What do you want to offer?",
@@ -153,17 +164,11 @@
     },
     "offers": {
         "Title": "Offered rides",
-        "ViewRide": "View ride",
         "YouDrive": "You're driving",
-        "OfferedRides": "See offered rides ({{count}})",
         "None": "No rides are offered yet.",
-        "Count": "Rides offered: {{count}}",
         "OnlyGoing": "Rides offered: {{count}}. Say you are going, or might, to see them.",
         "ToEvent": "To the event",
         "FromEvent": "From the event",
-        "Arrives": "arrives {{time}}",
-        "Leaves": "leaves {{time}}",
-        "Seats": "{{seats}} of {{total}} seats free",
         "Detour": "up to {{amount}} {{unit}} out of the way",
         "units": {"minutes": "min", "miles": "miles", "mi": "miles", "kilometers": "km", "km": "km"},
         "ParksAt": "parks at {{name}}",

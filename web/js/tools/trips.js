@@ -448,28 +448,8 @@
 								});
 						}
 
-						// the rides already offered
-						Q.req('Travel/offers', 'data', function (err, response) {
-							var data = Q.getObject('slots.data', response);
-							if (!data || !data.count) {
-								return;
-							}
-							Q.Travel.offersText(function (content, text) {
-								$("<button class='Q_button Travel_trips_offered'>")
-									.text(text.OfferedRides.interpolate({count: data.count}))
-									.appendTo(tool.$('.Travel_trips_buttons'))
-									.on(Q.Pointer.fastclick, function () {
-										tool.offeredRides(text.Title);
-										return false;
-									});
-							});
-						}, {
-							method: 'get',
-							fields: {
-								publisherId: state.categoryStream.fields.publisherId,
-								streamName: state.categoryStream.fields.name
-							}
-						});
+						// how many rides there are, on the way to them
+						tool.showOfferCount(tool.$('.Travel_trips_need'));
 
 						// check whether locations complete format
 						tool.checkLocation([state.to, state.from]);
@@ -527,60 +507,29 @@
 				});
 			},
 			/**
-			 * Show the rides already offered, on a map and as a list
-			 * @method offeredRides
+			 * Say on a "Need a ride" button how many rides are offered
+			 * @method showOfferCount
+			 * @param {jQuery} $button
+			 * @param {String} [tripType] to count one direction only
 			 */
-			offeredRides: function (title) {
+			showOfferCount: function ($button, tripType) {
 				var tool = this;
-				var state = tool.state;
-				var $content = Q.jQuery('<div>').tool('Travel/offers', {
-					publisherId: state.categoryStream.fields.publisherId,
-					streamName: state.categoryStream.fields.name
-				});
-				Q.Dialogs.push({
-					title: title,
-					emoji: '🚗',
-					className: 'Travel_offers_dialog',
-					removeOnClose: true,
-					content: $content[0],
-					onActivate: function (dialog) {
-						var offers = Q.Tool.from($content[0], 'Travel/offers');
-						if (!offers) {
-							return;
-						}
-						offers.state.onNeedRide.set(function () {
-							Q.Dialogs.close(dialog);
-							// let the tap finish, so it doesn't also land in the next dialog
-							setTimeout(function () {
-								tool.needRide();
-							}, 400);
-						}, tool);
-						offers.state.onOpen.set(function (ride) {
-							Streams.get(ride.publisherId, ride.streamName, function (err) {
-								if (err) {
-									return;
-								}
-								// someone else's ride opens on top, so that closing
-								// it comes back to the list
-								if (!ride.mine) {
-									return Q.invoke({
-										title: this.fields.title,
-										className: 'Travel_trip_dialog',
-										removeOnClose: true,
-										content: Q.jQuery('<div>').tool('Travel/trip', {
-											publisherId: ride.publisherId,
-											streamName: ride.streamName
-										})[0],
-										onClose: function () {
-											offers.refresh();
-										}
-									});
-								}
-								Q.Dialogs.close(dialog);
-								Q.handle(state.onInvoke, tool, [this]);
-							});
-						}, tool);
+				var category = tool.state.categoryStream.fields;
+				Q.req('Travel/offers', 'data', function (err, response) {
+					var data = Q.getObject('slots.data', response);
+					var count = data && (tripType ? data.counts[tripType] : data.count);
+					if (!count) {
+						return;
 					}
+					Q.Text.get('Travel/content', function (err, content) {
+						$button.children('.Travel_trips_count').remove();
+						$("<small class='Travel_trips_count'>")
+							.text(content.trips.OfferedCount.interpolate({count: count}))
+							.appendTo($button);
+					});
+				}, {
+					method: 'get',
+					fields: {publisherId: category.publisherId, streamName: category.name}
 				});
 			},
 			/**
@@ -721,6 +670,7 @@
 						$(".Travel_trips_going", dialog).remove();
 
 						// need a ride button
+						tool.showOfferCount($('.Travel_trips_need', dialog), tripType);
 						$('.Travel_trips_need', dialog)
 						.on(Q.Pointer.fastclick, function () {
 							chose = true;
@@ -737,174 +687,33 @@
 				});
 			},
 			/**
-			 * Open 'Need a Ride' dialog to select trip.
+			 * The rides on offer, for someone who needs one
 			 * @method needRide
-			 * @param {string} tripType
+			 * @param {string} [tripType] the direction to show first
 			 */
 			needRide: function (tripType) {
 				var tool = this;
-				var state = this.state;
-				var suggestTripType = tripType || state.tripType;
-
-				Q.Dialogs.push({
-					emoji: '🙋',
-					title: (Q.getObject(['trips', 'NeedRide'], tool.state.text) || 'Need a Ride'),
-					removeOnClose: true,
-					className: "Travel_trips_related",
-					template: {
-						name: "Travel/trips/preview",
-						fields: {
-							throbber: Q.info.imgLoading,
-							subscribed: tool.passengerSubscribed
+				var state = tool.state;
+				Q.Text.get('Travel/content', function (err, content) {
+					var to = state.to || {};
+					Travel.offeredRides({
+						publisherId: state.categoryStream.fields.publisherId,
+						streamName: state.categoryStream.fields.name,
+						title: content.trips.NeedRide,
+						emoji: '\uD83D\uDE4B',
+						tool: {
+							tripType: tripType || null,
+							subscribed: String(tool.passengerSubscribed) === 'true',
+							subscribeLocation: {
+								latitude: to.latitude,
+								longitude: to.longitude,
+								venue: to.venue
+							}
+						},
+						onOwn: function (stream) {
+							Q.handle(state.onInvoke, tool, [stream]);
 						}
-					},
-					onActivate: function() {
-						var $dialog = $(this);
-						_scene($dialog);
-						var relationSelect = $(".Travel_trips_tabs", $dialog);
-
-						$dialog.attr("data-tripType", suggestTripType); // default trip type
-
-						// set relation types selection tabs click event
-						$("> span", relationSelect).on(Q.Pointer.fastclick, function () {
-							var $this = $(this);
-							var tripType = $this.attr("data-relation");
-
-							// change dialog attribute and related layouts changes using css
-							$dialog.attr("data-tripType", tripType);
-						});
-
-						// activate Travel/trip/related tool on each list item
-						var locationTools = {}; // here will store both Places/location tools: to and from
-						$(".Travel_trips_relatedTool", $dialog).each(function(){
-							var $tripsRelatedToolElement = $(this);
-							var tripType = $tripsRelatedToolElement.parent().attr("data-relation");
-
-							$tripsRelatedToolElement.tool("Travel/trip/related", {
-								publisherId: state.publisherId,
-								streamName: state.streamName,
-								tripType: tripType,
-								onLocationActivated: function(){
-									var locationTool = this;
-									var state = locationTool.state;
-
-									// collect Places/location tools to global var
-									locationTools[locationTool.id] = locationTool;
-
-									state.onChoose.set(function(){
-										// if location empty - exit
-										if(Q.isEmpty(state.location)){
-											// set parent attr "locationSelected" to reflect submit buttons
-											$tripsRelatedToolElement.closest(".Travel_trips_list").removeAttr("data-locationSelected");
-											return;
-										}
-
-										// set parent attr "locationSelected" to reflect submit buttons
-										$tripsRelatedToolElement.closest(".Travel_trips_list").attr("data-locationSelected", 1);
-
-										var selectedElement = $(".Q_selected", locationTool.element);
-
-										// select neighbor Places/location tool
-										// and set state.location if null
-										Q.each(locationTools, function(index, tool){
-											if(tool.id === locationTool.id){ // skip self tool
-												return;
-											}
-
-											if(tool.state.location !== null){ // skip if location already defined
-												return;
-											}
-
-											// set location and refresh tool
-											//tool.state.location = {latitude: state.location.lat(), longitude: state.location.lng()};
-											tool.state.location = state.location;
-											tool.stateChanged("location");
-
-											// set selected element of neighbor Places/location tool
-											var attrDataLocation = selectedElement.attr("data-location");
-											if(attrDataLocation){ // selected something with "data-location" attribute (current location ot address)
-												$("[data-location='" + attrDataLocation + "']", tool.element).addClass("Q_selected");
-											}else{ // selected Places/location/preview tool
-												var placesLocationPreview = Q.Tool.from(selectedElement, "Streams/preview");
-												if(Q.typeOf(placesLocationPreview) === "Q.Tool"){
-													// iterate all child "Streams/preview" tools
-													tool.forEachChild("Streams/preview", function(){
-														// compare by streamName
-														if(this.state.streamName !== placesLocationPreview.state.streamName){
-															return;
-														}
-
-														// same preview tool
-														// mark as selected
-														$(this.element).addClass("Q_selected");
-													});
-												}
-											}
-										});
-									}, tool);
-								}
-							}).activate(function(){
-								var relatedTool = this;
-
-								// refresh related tool when new trip created
-								state.onRelatedTo.set(function(stream){
-									if(stream.getAttribute("type") !== tripType){
-										return;
-									}
-
-									relatedTool.refreshTrips();
-								}, relatedTool);
-							});
-						});
-
-						// add subscribe and unsubscribe button handler
-						$("button[name=subscribe], button[name=unsubscribe]", $dialog)
-							.plugin('Q/clickable')
-							.on(Q.Pointer.fastclick, function(){
-								var $this = $(this);
-								var type = $this.closest(".Travel_trips_list").attr("data-relation");
-								var location = state.to;
-								var name = $this.attr("name");
-								var action = Travel.Trip[name];
-
-								// disable click events
-								$this.addClass("Q_working");
-
-								action(type, location, function(err, response){
-									var r = response && response.errors;
-									var msg;
-
-									// enable click event
-									$this.removeClass("Q_working");
-
-									if (msg = Q.firstErrorMessage(err, r)) {
-										console.warn(msg);
-										return false;
-									}
-
-									passengerSubscribed = (name === "subscribe" ? "true" : "false");
-
-									if(passengerSubscribed === "true"){
-										// set attribute to show appropriate notice
-										$this.closest(".Travel_trips_subscribe").attr("data-processed", "subscribe");
-
-										// register device to send notifications
-										Travel.Trip.registerDevice();
-									}else{
-										// set attribute to show appropriate notice
-										$this.closest(".Travel_trips_subscribe").attr("data-processed", "unsubscribe");
-
-										// we don't need to unregister device, because user can
-										// subscribe to other streams also, and if unregister device
-										// user will no get any notifications inculding needed for other streams
-										//Travel.Trip.unRegisterDevice();
-									}
-
-									$this.closest(".Travel_trips_subscribe").attr("data-subscribed", passengerSubscribed);
-									//var slots = response.slots;
-								});
-							});
-					}
+					});
 				});
 			},
 			/**
@@ -1590,31 +1399,7 @@
 		{text: "Travel/content"}
 	);
 
-	Q.Template.set('Travel/trips/preview',
-		'<div class="Travel_trips_tabs">' +
-		'	<span class="Travel_trips_tab" data-relation="Travel/to">📍 {{trip.to}}</span>' +
-		'	<span class="Travel_trips_tab" data-relation="Travel/from">🏠 {{trip.from}}</span>' +
-		'</div>' +
-		'<div class="Travel_trips_content">'	 +
-		'	<div class="Travel_trips_list" data-relation="Travel/to">' +
-		'		<div class="Travel_trips_relatedTool"></div>' +
-		'		<div class="Travel_trips_subscribe" data-subscribed="{{subscribed}}" data-processed="">' +
-		'			<div class="Travel_trips_button_subscribe"><button name="subscribe" class="Q_button">{{trips.Subscribe}}</button></div>' +
-		'			<div class="Travel_trips_button_unsubscribe"><button name="unsubscribe" class="Q_button">{{trips.Unsubscribe}}</button></div>' +
-		'			<div class="Travel_trips_subscribe_notice">{{trips.locationSubscribeNotice}}</div>' +
-		'			<div class="Travel_trips_unsubscribe_notice">{{trips.locationUnsubscribeNotice}}</div>' +
-		'		</div>' +
-		'	</div>' +
-		'	<div class="Travel_trips_list" data-relation="Travel/from">' +
-		'		<div class="Travel_trips_relatedTool"></div>' +
-		'		<div class="Travel_trips_subscribe" data-subscribed="{{subscribed}}">' +
-		'			<div class="Travel_trips_button_subscribe"><button name="subscribe" class="Q_button">{{trips.Subscribe}}</button></div>' +
-		'			<div class="Travel_trips_button_unsubscribe"><button name="unsubscribe" class="Q_button">{{trips.Unsubscribe}}</button></div>' +
-		'		</div>' +
-		'	</div>' +
-		'</div>',
-		{text: "Travel/content"}
-	);
+	
 
 	Q.Template.set('Travel/trips/composer',
 		' <div class="Travel_trips_composer_selectTripType">'

@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Hafðu þetta opið: staðsetningin þín hjálpar til við að sjá hvenær þú sest inn í bílinn. Hún er ekki vistuð.",
         "Yes": "Já",
         "No": "Nr",
         "to": "til",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} í boði",
+        "OtherRides": "Önnur för ({{count}})",
+        "SetPickup": "Veldu hvar á að sækja þig til að sjá hvað hentar best",
+        "SetDropOff": "Veldu hvar á að hleypa þér út til að sjá hvað hentar best",
+        "PickupAt": "Sótt: {{address}}",
+        "DropOffAt": "Hleypt út: {{address}}",
+        "Change": "Breyta",
+        "SeatsFree": "{{count}} laus sæti",
+        "SeatFree": "1 laust sæti",
+        "AddressHint": "Bílstjórar sjá það aðeins þegar þú biður um far.",
         "GettingThere": "Hvernig kemstu þangað?",
         "GettingHome": "Hvernig kemstu heim?",
         "WhatToOffer": "Hvað viltu bjóða?",
@@ -156,5 +167,25 @@
 		"Color": "Litur",
 		"Bus": "Rúta",
 		"Truck": "Vörubíll"
+	},
+	"offers": {
+		"Title": "Far í boði",
+		"YouDrive": "Þú keyrir",
+		"None": "Ekkert far er í boði enn.",
+		"OnlyGoing": "Far í boði: {{count}}. Segðu að þú mætir, eða kannski, til að sjá þau.",
+		"ToEvent": "Á viðburðinn",
+		"FromEvent": "Frá viðburðinum",
+		"Detour": "allt að {{amount}} {{unit}} úr leið",
+		"ParksAt": "leggur við {{name}}",
+		"NoRoute": "leið ekki deilt",
+		"JustOnce": "Bara í þetta sinn",
+		"Repeats": "Endurtekið: {{days}}",
+		"units": {
+			"minutes": "mín",
+			"miles": "mílur",
+			"mi": "mílur",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

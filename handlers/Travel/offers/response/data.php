@@ -15,6 +15,7 @@
  * @param {array} [$_REQUEST.to] Where the viewer would be picked up on the way there,
  *  with latitude and longitude, to sort rides by how little it takes the driver out of the way
  * @param {array} [$_REQUEST.from] Where the viewer would be dropped off on the way back
+ * A trip may be given in place of the event, to get the rides of its event.
  */
 function Travel_offers_response_data($params)
 {
@@ -22,6 +23,15 @@ function Travel_offers_response_data($params)
 	Q_Valid::requireFields(array('publisherId', 'streamName'), $r, true);
 	$user = Users::loggedInUser(false, false);
 	$userId = $user ? $user->id : '';
+	if (Q::startsWith($r['streamName'], 'Travel/trip/')) {
+		$trip = Streams_Stream::fetch($userId, $r['publisherId'], $r['streamName'], true);
+		$of = $trip->testReadLevel('content') ? Travel_Request::event($trip) : null;
+		if (!$of) {
+			return array('count' => 0, 'counts' => array(), 'details' => false, 'rides' => array());
+		}
+		$r['publisherId'] = $of->publisherId;
+		$r['streamName'] = $of->name;
+	}
 	$event = Streams_Stream::fetch($userId, $r['publisherId'], $r['streamName'], true);
 	if (!$event->testReadLevel('content')) {
 		throw new Users_Exception_NotAuthorized();
@@ -54,6 +64,7 @@ function Travel_offers_response_data($params)
 	);
 	$rides = array();
 	$count = 0;
+	$counts = array('Travel/to' => 0, 'Travel/from' => 0);
 	foreach ($rows as $row) {
 		$trip = Streams_Stream::fetch($userId, $row->fromPublisherId, $row->fromStreamName);
 		if (!$trip or $trip->closedTime or !$trip->testReadLevel('content')
@@ -61,6 +72,7 @@ function Travel_offers_response_data($params)
 			continue;
 		}
 		++$count;
+		++$counts[$row->type];
 		if (!$details) {
 			continue;
 		}
@@ -88,6 +100,11 @@ function Travel_offers_response_data($params)
 		$rides[] = array(
 			'mine' => $mine,
 			'status' => $status,
+			// who is waiting for approval, for those who share the ride
+			'asking' => in_array($status, array('driver', 'waiting', 'riding'))
+				? array_keys(Travel_Request::pending($trip))
+				: ($status === 'requested' ? array($userId) : array()),
+			'notAttending' => !Travel_Trip::isAttending($event, $trip->publisherId),
 			'driving' => $driving,
 			'shares' => $shares,
 			'minutes' => $estimate ? $estimate['minutes'] : null,
@@ -119,6 +136,8 @@ function Travel_offers_response_data($params)
 	array_multisort($groups, $minutes, $order, $rides);
 	return array(
 		'count' => $count,
+		'counts' => $counts,
+		'event' => array('publisherId' => $event->publisherId, 'streamName' => $event->name),
 		'details' => (bool)$details,
 		'started' => time() >= (int)$event->getAttribute('startTime', PHP_INT_MAX),
 		// only those attending can ask for a seat

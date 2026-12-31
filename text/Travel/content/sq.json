@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Mbajeni hapur: vendndodhja juaj ndihmon të kuptohet kur hyni në makinë. Ajo nuk ruhet.",
         "Yes": "po",
         "No": "jo",
         "to": "në",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} të ofruara",
+        "OtherRides": "Udhëtime të tjera ({{count}})",
+        "SetPickup": "Caktoni vendin e marrjes për të parë ato që përshtaten më mirë",
+        "SetDropOff": "Caktoni vendin e zbritjes për të parë ato që përshtaten më mirë",
+        "PickupAt": "Marrja: {{address}}",
+        "DropOffAt": "Zbritja: {{address}}",
+        "Change": "Ndrysho",
+        "SeatsFree": "{{count}} vende të lira",
+        "SeatFree": "1 vend i lirë",
+        "AddressHint": "Shoferët e shohin vetëm kur kërkoni të bashkoheni.",
         "GettingThere": "Si do të shkoni atje?",
         "GettingHome": "Si do të ktheheni në shtëpi?",
         "WhatToOffer": "Çfarë doni të ofroni?",
@@ -156,5 +167,25 @@
 		"Color": "Ngjyra",
 		"Bus": "Autobus",
 		"Truck": "Kamion"
+	},
+	"offers": {
+		"Title": "Udhëtime të ofruara",
+		"YouDrive": "Ju po ngisni",
+		"None": "Ende nuk ka udhëtime të ofruara.",
+		"OnlyGoing": "Udhëtime të ofruara: {{count}}. Shënoni se do të shkoni, ose ndoshta, për t'i parë.",
+		"ToEvent": "Për në event",
+		"FromEvent": "Nga eventi",
+		"Detour": "deri në {{amount}} {{unit}} devijim",
+		"ParksAt": "parkon te {{name}}",
+		"NoRoute": "itinerari nuk është ndarë",
+		"JustOnce": "Vetëm këtë herë",
+		"Repeats": "Përsëritet: {{days}}",
+		"units": {
+			"minutes": "min",
+			"miles": "milje",
+			"mi": "milje",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

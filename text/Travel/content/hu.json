@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Hagyd nyitva: a tartózkodási helyed segít észrevenni, amikor beszállsz az autóba. Nem mentjük el.",
         "Yes": "Igen",
         "No": "Nem",
         "to": "nak nek",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} ajánlat",
+        "OtherRides": "További fuvarok ({{count}})",
+        "SetPickup": "Adja meg a felvétel helyét a legjobbak megjelenítéséhez",
+        "SetDropOff": "Adja meg a leszállás helyét a legjobbak megjelenítéséhez",
+        "PickupAt": "Felvétel: {{address}}",
+        "DropOffAt": "Leszállás: {{address}}",
+        "Change": "Módosítás",
+        "SeatsFree": "{{count}} szabad hely",
+        "SeatFree": "1 szabad hely",
+        "AddressHint": "A sofőrök csak akkor látják, ha csatlakozni kér.",
         "GettingThere": "Hogyan jutsz oda?",
         "GettingHome": "Hogyan jutsz haza?",
         "WhatToOffer": "Mit akarsz kínálni?",
@@ -156,5 +167,25 @@
 		"Color": "Szín",
 		"Bus": "Busz",
 		"Truck": "Teherautó"
+	},
+	"offers": {
+		"Title": "Felajánlott fuvarok",
+		"YouDrive": "Ön vezet",
+		"None": "Még nincs felajánlott fuvar.",
+		"OnlyGoing": "Felajánlott fuvarok: {{count}}. Jelezze, hogy megy vagy talán megy, hogy lássa őket.",
+		"ToEvent": "Az eseményre",
+		"FromEvent": "Az eseményről",
+		"Detour": "legfeljebb {{amount}} {{unit}} kitérő",
+		"ParksAt": "itt parkol: {{name}}",
+		"NoRoute": "útvonal nincs megosztva",
+		"JustOnce": "Csak most",
+		"Repeats": "Ismétlődik: {{days}}",
+		"units": {
+			"minutes": "perc",
+			"miles": "mérföld",
+			"mi": "mérföld",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

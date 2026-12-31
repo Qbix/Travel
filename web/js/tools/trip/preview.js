@@ -32,6 +32,9 @@
 					return;
 				}
 
+				if (state.onTap) {
+					return Q.handle(state.onTap, tool);
+				}
 				Q.handle(state.onInvoke, tool, [preview]);
 			});
 
@@ -64,6 +67,8 @@
 			streamName: null,
 			hideIfMaxParticipants: true,
 			note: '', // shown at the top, beside the car
+			notes: [], // the same, as lines of {text, kind}
+			onTap: null, // called on a tap, instead of onInvoke
 			showPlate: false, // only the driver and riders may see it
 			asking: [], // ids of people waiting for approval, shown faded
 			onInvoke: new Q.Event(),
@@ -133,10 +138,12 @@
 
 					var fields = {
 						status: status,
-						title: '<span>' + stream.fields.title.replace(":", ':</span>'),
+						title: '<span>' + String(stream.fields.title || '').encodeHTML().replace(":", ':</span>'),
 						participantsTool: participantsTool,
 						carTool: carTool,
 						note: state.note,
+						notes: state.notes,
+						hasNote: !!(state.note || state.notes.length),
 						label: label,
 						"Q/timestamp": {
 							time: showEndTime ? endTime : startTime
@@ -201,7 +208,9 @@
 		// the car and terms come first, then where the ride goes
 		'<div class="Travel_trip_ride">'
 		+   '{{{carTool}}}'
-		+   '{{#if note}}<div class="Travel_trip_note">{{note}}</div>{{/if}}'
+		+   '{{#if hasNote}}<div class="Travel_trip_note">{{note}}'
+		+   '{{#each notes}}<div class="Travel_trip_line" data-kind="{{kind}}">{{text}}</div>{{/each}}'
+		+   '</div>{{/if}}'
 		+ '</div>'
 		+ '<div class="Travel_trip_preview_title">'
 		+ '<div class="Travel_trip_preview_titleContent">{{{title}}}</div>'

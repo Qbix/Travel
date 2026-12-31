@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Tieni aperta questa pagina: la tua posizione aiuta a capire quando sali in auto. Non viene salvata.",
         "Yes": "sì",
         "No": "No",
         "to": "a",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "{{count}} offerti",
+        "OtherRides": "Altri passaggi ({{count}})",
+        "SetPickup": "Indica dove farti prendere per vedere i più adatti",
+        "SetDropOff": "Indica dove farti lasciare per vedere i più adatti",
+        "PickupAt": "Partenza: {{address}}",
+        "DropOffAt": "Discesa: {{address}}",
+        "Change": "Cambia",
+        "SeatsFree": "{{count}} posti liberi",
+        "SeatFree": "1 posto libero",
+        "AddressHint": "Gli autisti lo vedono solo quando chiedi di unirti.",
         "GettingThere": "Come ci arrivi?",
         "GettingHome": "Come torni a casa?",
         "WhatToOffer": "Cosa vuoi offrire?",
@@ -156,5 +167,25 @@
 		"Color": "Colore",
 		"Bus": "Autobus",
 		"Truck": "Camion"
+	},
+	"offers": {
+		"Title": "Passaggi offerti",
+		"YouDrive": "Guidi tu",
+		"None": "Nessun passaggio ancora offerto.",
+		"OnlyGoing": "Passaggi offerti: {{count}}. Segnala che vai, o forse, per vederli.",
+		"ToEvent": "All'evento",
+		"FromEvent": "Dall'evento",
+		"Detour": "fino a {{amount}} {{unit}} di deviazione",
+		"ParksAt": "parcheggia: {{name}}",
+		"NoRoute": "percorso non condiviso",
+		"JustOnce": "Solo questa volta",
+		"Repeats": "Si ripete: {{days}}",
+		"units": {
+			"minutes": "min",
+			"miles": "miglia",
+			"mi": "miglia",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

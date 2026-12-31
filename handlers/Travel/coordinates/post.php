@@ -16,6 +16,8 @@
  * @param {double} [$coordinates.heading] useful for a driver, degrees clockwise from true north
  * @param {double} [$coordinates.speed] useful for a driver, meters per second in direction of heading
  * @param {string} [$coordinates.address] additional address information may be useful
+ * @param {boolean} [$_REQUEST.live=false] A waiting passenger's current position,
+ *  only used to notice that they are in the car. It doesn't move their pickup point.
  * @param [$_REQUEST.userId=Users::loggedInUser(true)->id] The id of the user whose coordinates are being updated.
  * @return void
  */
@@ -54,6 +56,17 @@ function Travel_coordinates_post($params)
 		}
 	}
 	$coordinates = $r['coordinates'];
+	if (!empty($r['live'])) {
+		if ($userId !== $loggedUserId or $userId === $publisherId) {
+			throw new Users_Exception_NotAuthorized();
+		}
+		Travel_Request::locked($stream, function ($locked) use (&$stream, $userId, $coordinates) {
+			$stream = $locked;
+			Travel_Trip::rideAlong($stream, $userId, $coordinates);
+		});
+		Q_Response::setSlot('stream', $stream);
+		return;
+	}
 	Travel_Request::locked($stream, function ($locked) use (&$stream, $userId, $coordinates) {
 		$stream = $locked;
 		if ($userId !== $stream->publisherId) {

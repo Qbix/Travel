@@ -1,5 +1,6 @@
 {
     "trip": {
+        "rideAlongNote": "Atstājiet šo atvērtu: jūsu atrašanās vieta palīdz pamanīt, kad iekāpjat automašīnā. Tā netiek saglabāta.",
         "Yes": "Jā",
         "No": "Nē",
         "to": "uz",
@@ -59,6 +60,16 @@
         }
     },
     "trips": {
+        "OfferedCount": "Piedāvāti: {{count}}",
+        "OtherRides": "Citi braucieni ({{count}})",
+        "SetPickup": "Norādiet iekāpšanas vietu, lai redzētu piemērotākos",
+        "SetDropOff": "Norādiet izkāpšanas vietu, lai redzētu piemērotākos",
+        "PickupAt": "Iekāpšana: {{address}}",
+        "DropOffAt": "Izkāpšana: {{address}}",
+        "Change": "Mainīt",
+        "SeatsFree": "Brīvas vietas: {{count}}",
+        "SeatFree": "1 brīva vieta",
+        "AddressHint": "Vadītāji to redz tikai, kad lūdzat pievienoties.",
         "GettingThere": "Kā nokļūsiet?",
         "GettingHome": "Kā nokļūsiet mājās?",
         "WhatToOffer": "Ko jūs vēlaties piedāvāt?",
@@ -156,5 +167,25 @@
 		"Color": "Krāsa",
 		"Bus": "Autobuss",
 		"Truck": "Kravas auto"
+	},
+	"offers": {
+		"Title": "Piedāvātie braucieni",
+		"YouDrive": "Jūs vadāt",
+		"None": "Braucieni vēl nav piedāvāti.",
+		"OnlyGoing": "Piedāvāti braucieni: {{count}}. Atzīmējiet, ka ejat vai varbūt iesiet, lai tos redzētu.",
+		"ToEvent": "Uz pasākumu",
+		"FromEvent": "No pasākuma",
+		"Detour": "līkums līdz {{amount}} {{unit}}",
+		"ParksAt": "novieto: {{name}}",
+		"NoRoute": "maršruts nav kopīgots",
+		"JustOnce": "Tikai šoreiz",
+		"Repeats": "Atkārtojas: {{days}}",
+		"units": {
+			"minutes": "min",
+			"miles": "jūdzes",
+			"mi": "jūdzes",
+			"kilometers": "km",
+			"km": "km"
+		}
 	}
 }

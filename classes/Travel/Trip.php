@@ -246,11 +246,6 @@ class Travel_Trip extends Base_Travel_Trip
 				$closestPassenger->setExtra('gotArrivingNote', true);
 				$closestPassenger->save();
 			}
-
-			if (isset($distances['pickup'])
-			and $min_distance < $distances['pickup']) {
-				self::setState($stream, $closestPassengerId, 'riding');
-			}
 		}
 
 		// driver close to finish point of trip
@@ -754,6 +749,63 @@ class Travel_Trip extends Base_Travel_Trip
 	}
 
 	/**
+	 * Takes the live position of a waiting passenger while the ride is under way,
+	 * and marks them as picked up once they have travelled along with the driver.
+	 * The position is compared and thrown away. Only where the driver was,
+	 * when the two were first seen together, is kept.
+	 * @method rideAlong
+	 * @static
+	 * @param {Streams_Stream} $stream The Travel/trip stream
+	 * @param {string} $userId The passenger
+	 * @param {array} $coordinates With "latitude", "longitude" and maybe "accuracy" in meters
+	 * @return {boolean} whether the passenger was just marked as picked up
+	 */
+	static function rideAlong($stream, $userId, $coordinates)
+	{
+		Q_Valid::requireFields(array('latitude', 'longitude'), $coordinates, true);
+		if ($stream->getAttribute('state') !== 'started') {
+			return false;
+		}
+		$participant = self::participant($stream, $userId);
+		$driver = self::getCoordinates($stream, $stream->publisherId);
+		if ($participant->getExtra('state') !== 'waiting' or !$driver
+		or (float)Q::ifset($coordinates, 'accuracy', 0) > 100) {
+			return false;
+		}
+		$near = (int)Q_Config::get('Travel', 'Trip', 'distances', 'together', 75);
+		$distance = Places::distance(
+			$driver['latitude'], $driver['longitude'],
+			(float)$coordinates['latitude'], (float)$coordinates['longitude']
+		);
+		$together = (array)$participant->getExtra('together', array());
+		if ($distance > $near) {
+			// a late GPS fix can fall a little behind, but not this far
+			if ($together and $distance > 2 * $near) {
+				$participant->setExtra('together', null);
+				$participant->save();
+			}
+			return false;
+		}
+		if (!$together) {
+			$participant->setExtra('together', array(
+				'latitude' => $driver['latitude'],
+				'longitude' => $driver['longitude']
+			));
+			$participant->save();
+			return false;
+		}
+		$moved = Places::distance(
+			$together['latitude'], $together['longitude'],
+			$driver['latitude'], $driver['longitude']
+		);
+		if ($moved < (int)Q_Config::get('Travel', 'Trip', 'distances', 'moved', 200)) {
+			return false;
+		}
+		self::setState($stream, $userId, 'riding');
+		return true;
+	}
+
+	/**
 	 * Tell a waiting passenger when the driver is about 10 and then 5 minutes away
 	 * (see Travel/Trip/approaching/minutes). Each notice is sent once.
 	 * @method notifyApproaching
@@ -831,7 +883,7 @@ class Travel_Trip extends Base_Travel_Trip
 	{
 		return array(
 			"types" => array(
-				"^Travel/trip/(started|pickup|completed|discontinued|user/state)$",
+				"^Travel/trip/(started|completed|discontinued|user/state)$",
 				"Streams/relatedTo",
 				"Streams/chat/message"
 			),
@@ -1527,6 +1579,18 @@ class Travel_Trip extends Base_Travel_Trip
 					"passengerName" => $user->displayName(array('short' => true))
 				)
 			), true);
+
+			// those still waiting are told; those already in the car can see
+			foreach (Travel_Request::riders($stream) as $riderId) {
+				if ($riderId === $userId
+				or self::participant($stream, $riderId)->getExtra('state') !== 'waiting') {
+					continue;
+				}
+				self::notifyPassenger($stream, $riderId, 'Travel/trip/pickup', array(
+					'passengerId' => $userId,
+					'passengerName' => $user->displayName(array('short' => true))
+				));
+			}
 		}
 
 		// change recurring participation if trip is recurring

@@ -43,23 +43,7 @@
 	overflow-wrap: anywhere;
 }
 .Travel_car_preview_tool .Travel_car_plate {
-	display: inline-block;
-	max-width: 100%;
-	box-sizing: border-box;
-	margin-top: 6px;
-	padding: 3px 12px;
-	border: 2px solid #14213d;
-	border-radius: 6px;
-	background: #f7f7f2;
-	color: #14213d;
-	font: bold 18px/1.3 monospace;
-	letter-spacing: 2px;
-	overflow-wrap: anywhere;
-}
-@media (prefers-color-scheme: dark) {
-	.Travel_car_preview_tool .Travel_car_plate {
-		border-color: #8d99ae;
-	}
+	white-space: nowrap;
 }
 
 /* face beside the car, so the map below keeps its room */
@@ -82,9 +66,6 @@
 }
 .Travel_car_preview_tool .Travel_car_caption {
 	flex: 1 1 100%;
-}
-.Travel_car_preview_tool .Travel_car_plate {
-	margin: 0 0 0 8px;
 }
 .Travel_car_preview_tool .Travel_car_name {
 	display: inline-block;
@@ -111,7 +92,7 @@
 	display: none;
 }
 .Travel_trip_car .Travel_car_preview_tool .Travel_car_stage {
-	flex: 0 0 100%;
+	flex: 0 0 92px;
 	height: 44px;
 	display: flex;
 	align-items: center;
@@ -122,19 +103,30 @@
 	flex: none;
 	width: 124%;
 }
-.Travel_trip_car .Travel_car_preview_tool .Travel_car_name {
-	display: block;
-	font-size: 10px;
+.Travel_trip_car .Travel_car_preview_tool .Travel_car_caption {
+	font-size: 11px;
+	line-height: 16px;
+	white-space: nowrap;
+	/* a line of its own under the seats and the car, so it takes no room from them */
+	position: absolute;
+	right: 0;
+	bottom: 0;
+}
+.Travel_trip_people {
+	position: relative;
+}
+.Travel_trip_people:has(.Travel_car_caption) {
+	padding-bottom: 16px;
+}
+[dir=rtl] .Travel_trip_car .Travel_car_preview_tool .Travel_car_caption {
+	right: auto;
+	left: 0;
+}
+.Travel_trip_car .Travel_car_preview_tool .Travel_car_name,
+.Travel_trip_car .Travel_car_preview_tool .Travel_car_plate {
+	font-size: inherit;
 	margin: 0;
 	font-weight: normal;
-	line-height: 1.2;
-}
-.Travel_trip_car .Travel_car_preview_tool .Travel_car_plate {
-	margin: 2px 0 0;
-	padding: 0 4px;
-	border-width: 1px;
-	font-size: 11px;
-	letter-spacing: 1px;
 }
 
 /* in a list of rides: the car and terms under the title, above the people */
@@ -154,4 +146,5 @@
 	display: block;
 }
 .Travel_trip_note { flex: 1 1 0; min-width: 0; font-size: 13px; line-height: 1.3; }
-.Travel_asking { display: inline-block; vertical-align: top; opacity: .5; text-align: center; }
+.Travel_asking { display: inline-block; position: relative; vertical-align: top; text-align: center; }
+.Travel_asking > * { opacity: .5; }

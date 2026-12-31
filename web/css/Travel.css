@@ -198,11 +198,24 @@
 .Travel_trip_tool .Users_avatar_tool[data-state=driver]::after {
 	background-image: url("../img/icon_driver.png");
 }
+/* accepted and waiting to be picked up, then in the car */
+.Travel_trip_tool .Users_avatar_tool[data-state=waiting]::after,
+.Travel_trip_tool .Users_avatar_tool[data-state=riding]::after {
+	border-radius: 50%;
+	text-align: center;
+}
 .Travel_trip_tool .Users_avatar_tool[data-state=waiting]::after {
-	background-image: url("../img/icon_waiting.png");
+	content: "\1F4CD";
+	background: #fff;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+	font-size: 11px;
+	line-height: 16px;
 }
 .Travel_trip_tool .Users_avatar_tool[data-state=riding]::after {
-	background-image: url("../img/icon_riding.png");
+	content: "\2713";
+	background: #2e9e5b;
+	color: #fff;
+	font: bold 12px/16px sans-serif;
 }
 
 .Travel_trip_going_box {
@@ -328,3 +341,23 @@
 .Travel_trip_tool[data-tripState=discontinued] .Travel_trip_maps {
 	display: none;
 }
+
+/* asking for a seat, not yet accepted */
+.Travel_asking.Users_avatar_tool::after,
+.Travel_trip_tool .Travel_asking.Users_avatar_tool::after {
+	content: "\1F64F";
+	display: block;
+	position: absolute;
+	top: 0;
+	right: -2px;
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+	font-size: 14px;
+	line-height: 22px;
+	text-align: center;
+}
+
+.Travel_asking.Users_avatar_tool { position: relative; }

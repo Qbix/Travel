@@ -555,3 +555,15 @@ table.Travel_trips_loc {
 .Travel_trips_vehicle select, .Travel_trips_vehicle input[type=text] { max-width: 100%; }
 
 .Travel_trips_related .Travel_trip_row .Travel_trip_preview_tool .Travel_trip_ride { min-height: 46px; }
+
+/* the second choice of a row ends at the far side of it */
+#page .Travel_trips_tool .Travel_trips_buttons > div > button:nth-child(2) {
+	justify-self: end;
+}
+#page .Travel_trips_tool .Travel_trips_buttons button.Travel_trips_offered,
+#page .Calendars_info .Travel_trips_tool .Travel_trips_buttons button.Travel_trips_offered {
+	display: block;
+	width: fit-content;
+	margin: 6px auto 1px;
+	text-align: center;
+}

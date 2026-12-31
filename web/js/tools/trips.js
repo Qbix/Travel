@@ -560,6 +560,22 @@
 								if (err) {
 									return;
 								}
+								// someone else's ride opens on top, so that closing
+								// it comes back to the list
+								if (!ride.mine) {
+									return Q.invoke({
+										title: this.fields.title,
+										className: 'Travel_trip_dialog',
+										removeOnClose: true,
+										content: Q.jQuery('<div>').tool('Travel/trip', {
+											publisherId: ride.publisherId,
+											streamName: ride.streamName
+										})[0],
+										onClose: function () {
+											offers.refresh();
+										}
+									});
+								}
 								Q.Dialogs.close(dialog);
 								Q.handle(state.onInvoke, tool, [this]);
 							});

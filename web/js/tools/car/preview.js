@@ -965,7 +965,9 @@ Q.Tool.define("Travel/car/preview", function (options) {
 		}
 		svg.setAttribute('aria-label', label || vehicle.type || 'car');
 		if (plate) {
-			element('div', 'Travel_car_plate', caption).textContent = plate.toUpperCase();
+			// follows the car's name, as in: Lexus ES #ABC1234
+			caption.appendChild(document.createTextNode(' '));
+			element('span', 'Travel_car_plate', caption).textContent = '#' + plate.toUpperCase();
 		}
 
 		var car = tool.car = Travel.carModel(svg, vehicle.type, vehicle.color, plate);

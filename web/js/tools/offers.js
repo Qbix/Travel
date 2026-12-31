@@ -7,9 +7,17 @@
 
 	var colors = ['#1f77b4', '#e4572e', '#2e9e5b', '#8e44ad', '#c98a00', '#0f8b8d', '#c2185b', '#5d4037'];
 
+	function _miles(point, venue) {
+		var rad = Math.PI / 180;
+		var lat1 = point.lat * rad, lat2 = parseFloat(venue.latitude) * rad;
+		var dLng = (parseFloat(venue.longitude) - point.lng) * rad;
+		var a = Math.pow(Math.sin((lat2 - lat1) / 2), 2)
+			+ Math.cos(lat1) * Math.cos(lat2) * Math.pow(Math.sin(dLng / 2), 2);
+		return 3958.8 * 2 * Math.asin(Math.sqrt(a));
+	}
+
 	function _avatar(marker, icon, color) {
 		var google = window.google;
-		var url = Q.url(Users.iconUrl(icon, 80));
 		function _set(url) {
 			marker.setIcon({
 				url: url,
@@ -17,27 +25,48 @@
 				anchor: new google.maps.Point(18, 18)
 			});
 		}
-		_set(url);
-		var img = new Image();
-		img.crossOrigin = 'anonymous';
-		img.onload = function () {
-			var canvas = document.createElement('canvas');
-			canvas.width = canvas.height = 80;
-			var c = canvas.getContext('2d');
-			c.beginPath();
-			c.arc(40, 40, 36, 0, 2 * Math.PI);
-			c.save();
-			c.clip();
-			c.drawImage(img, 0, 0, 80, 80);
-			c.restore();
-			c.lineWidth = 7;
-			c.strokeStyle = color;
-			c.stroke();
-			try {
-				_set(canvas.toDataURL());
-			} catch (e) {} // a picture from elsewhere stays square
-		};
-		img.src = url;
+		// not every picture comes in every size, so try the others too
+		var sizes = [80, 50, 40];
+		function _load(i) {
+			var url = Q.url(Users.iconUrl(icon, sizes[i]));
+			var img = new Image();
+			img.crossOrigin = 'anonymous';
+			img.onload = function () {
+				var canvas = document.createElement('canvas');
+				canvas.width = canvas.height = 80;
+				var c = canvas.getContext('2d');
+				c.beginPath();
+				c.arc(40, 40, 36, 0, 2 * Math.PI);
+				c.fillStyle = '#fff';
+				c.fill();
+				c.save();
+				c.clip();
+				c.drawImage(img, 0, 0, 80, 80);
+				c.restore();
+				c.lineWidth = 7;
+				c.strokeStyle = color;
+				c.stroke();
+				try {
+					_set(canvas.toDataURL());
+				} catch (e) {
+					_set(url); // a picture from elsewhere stays square
+				}
+			};
+			img.onerror = function () {
+				if (i + 1 < sizes.length) {
+					return _load(i + 1);
+				}
+				// a picture from a site which won't let it be redrawn
+				var plain = new Image();
+				plain.onload = function () {
+					_set(url);
+				};
+				plain.src = url;
+			};
+			img.src = url;
+		}
+		// until then, and if there is no picture at all, the marker is a plain pin
+		icon && _load(0);
 	}
 
 	/**
@@ -49,6 +78,8 @@
 	 *   @param {String} options.publisherId The publisher of the event
 	 *   @param {String} options.streamName The name of the event
 	 *   @param {Q.Event} [options.onNeedRide] Occurs when the user asks for a ride
+	 *   @param {Number} [options.maxMiles=10] The map first shows no further than
+	 *     this from the event
 	 */
 	Q.Tool.define("Travel/offers", function () {
 		var tool = this;
@@ -59,6 +90,7 @@
 	{
 		publisherId: null,
 		streamName: null,
+		maxMiles: 10,
 		onNeedRide: new Q.Event(),
 		onOpen: new Q.Event()
 	},
@@ -176,11 +208,6 @@
 						.appendTo($panel[type]);
 					$cards[key] = $ride;
 
-					if (ride.mine) {
-						$("<span class='Travel_offers_badge'>")
-							.text(ride.driving ? text.YouDrive : content.trips.YourRide)
-							.appendTo($ride);
-					}
 					$ride.append(ride.vehicle
 						? Q.Tool.setUpElement('div', 'Travel/car/preview', {
 							vehicle: ride.vehicle, userId: ride.publisherId,
@@ -197,6 +224,15 @@
 							}) : ''
 						}))
 						.appendTo($ride);
+					// how this ride concerns the viewer, ahead of its time, which
+					// leaves the driver's picture in the middle of the card
+					if (ride.mine) {
+						$("<span class='Travel_offers_badge'>")
+							.text(ride.driving ? text.YouDrive : (ride.status === 'requested'
+								? '\uD83D\uDE4F ' + content.trips.Requested
+								: content.trips.YourRide))
+							.prependTo($time);
+					}
 					if (ride.minutes !== null && ride.minutes !== undefined && ride.fits !== false) {
 						$("<b>").text(' · ' + content.trips.AddsMinutes.interpolate({minutes: ride.minutes}))
 							.toggleClass('Travel_offers_long', ride.detourType === 'minutes'
@@ -215,7 +251,10 @@
 						var unit = text.units[ride.detourType] || ride.detourType;
 						facts.push(text.Detour.interpolate({amount: ride.detourMax, unit: unit}));
 					}
-					facts.push(ride.autoAccept ? content.trips.AutoAccepts : content.trips.NeedsApproval);
+					// how to get a seat is no news to someone who has one or asked
+					if (!ride.mine) {
+						facts.push(ride.autoAccept ? content.trips.AutoAccepts : content.trips.NeedsApproval);
+					}
 					if (ride.parking) {
 						facts.push(text.ParksAt.interpolate({name: ride.parking}));
 					}
@@ -318,7 +357,7 @@
 				// the event, where every line starts or ends
 				if (venue && venue.latitude) {
 					var position = {lat: parseFloat(venue.latitude), lng: parseFloat(venue.longitude)};
-					new google.maps.Marker({map: map, position: position, zIndex: 2000});
+					new google.maps.Marker({map: map, position: position, zIndex: 0});
 				}
 				// and each driver at the other end
 				Q.each(data.rides, function (i, ride) {
@@ -330,6 +369,7 @@
 					var marker = new google.maps.Marker({
 						position: {lat: p[0], lng: p[1]},
 						title: ride.driverName || '',
+						zIndex: 10 + i, // above the pin of the event
 						optimized: false
 					});
 					_avatar(marker, ride.icon, colors[i % colors.length]);
@@ -339,6 +379,7 @@
 					});
 				});
 				function _fitBounds() {
+					// wide enough a margin that the pictures at the ends are whole
 					bounds && map.fitBounds(bounds, 30);
 				}
 				// only the rides of the open tab
@@ -349,16 +390,33 @@
 						o[1].setMap(on ? map : null);
 						if (on && o[2]) {
 							bounds = bounds || new google.maps.LatLngBounds();
-							o[2].forEach(function (p) { bounds.extend(p); });
+							// someone far away shouldn't crowd everyone else onto the
+							// event: they are there to see when the map is moved
+							o[2].forEach(function (p) {
+								if (!venue || !venue.latitude
+								|| _miles(p, venue) <= tool.state.maxMiles) {
+									bounds.extend(p);
+								}
+							});
 						}
 					});
 					setTimeout(_fitBounds, 0);
 				};
 				draw();
+				// the map may not have had its final size when the routes were fitted
+				// into it: styles still loading, the dialog opening, a phone turned
+				if (window.ResizeObserver) {
+					var timeout;
+					tool.mapObserver && tool.mapObserver.disconnect();
+					tool.mapObserver = new ResizeObserver(function () {
+						clearTimeout(timeout);
+						timeout = setTimeout(_fitBounds, 100);
+					});
+					tool.mapObserver.observe($canvas[0]);
+				}
 				// a tap makes the map bigger or smaller, two fingers move and zoom it
 				map.addListener && map.addListener('click', function () {
 					$map.toggleClass('Travel_offers_expanded');
-					setTimeout(_fitBounds, 300);
 				});
 				tool.select(tool.selected);
 			});
@@ -367,6 +425,7 @@
 		Q: {
 			beforeRemove: function () {
 				this.observer && this.observer.disconnect();
+			this.mapObserver && this.mapObserver.disconnect();
 			}
 		}
 	});

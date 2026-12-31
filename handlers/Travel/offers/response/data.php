@@ -87,6 +87,7 @@ function Travel_offers_response_data($params)
 			: null;
 		$rides[] = array(
 			'mine' => $mine,
+			'status' => $status,
 			'driving' => $driving,
 			'shares' => $shares,
 			'minutes' => $estimate ? $estimate['minutes'] : null,

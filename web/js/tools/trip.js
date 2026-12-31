@@ -219,6 +219,10 @@
 								// create information menu for full-screen
 								// run navigation on full-screen mode
 								tool.fullScreenMode();
+								this.state.onNewCoordinates.add(function (coords) {
+									tool.showNavigatorPickup(coords);
+								}, 'Travel_pickup');
+								tool.showPickups();
 
 								// start trip after navigation tool will be activated
 								_startTrip();
@@ -552,7 +556,11 @@
 									navigation.state.onRefresh.add(function () {
 										map = tool.map = this.state.mapTool;
 										tool.fullScreenMode();
+										tool.showNavigatorPickup();
 									});
+									navigation.state.onNewCoordinates.add(function (coords) {
+										tool.showNavigatorPickup(coords);
+									}, 'Travel_pickup');
 								} else {
 									map = tool.map = tool.child('Travel_map', 'Travel/map');
 									var onMapEvent = function () {
@@ -647,11 +655,11 @@
 														navigation.setIntersections(map.state.directions.routes[0].legs);
 														map.state.directionsRenderer.setPanel(navigation.$('.Travel_navigation_menu_path')[0]);
 														navigation.$('.Travel_navigation_menu_open').show();
+														// the navigator says when the road ahead changed; a routine
+														// refresh of the times isn't news to the driver
 														if (state.userPickedUp) {
 															Q.Travel.say(state.text.navigation.nextRoute);
 															state.userPickedUp = false;
-														} else {
-															Q.Travel.say(state.text.navigation.routeRecalculate);
 														}
 													} else if (loadingSeconds == 10){
 														clearInterval(Q.getObject("intervalIds.loading", state));
@@ -874,35 +882,11 @@
 										return;
 									}
 
-									if(state.navigation && state.navigation.state.fullScreen.toggled){
-										$("button[name=pickedUp]", navigation.element).remove();
-										{
-											var flashCounter = 0;
-											var $puNav = $('<button class="Q_button" name="pickedUp">')
-											.html(state.isDriver
-												? state.text.trip.pickUpName.interpolate({name: instructions.passengerName})
-												: state.text.trip.pickedUp)
-											.on(Q.Pointer.fastclick, function () {
-												Travel.Trip.state(state.publisherId, state.streamName, instructions.passengerId, "riding");
-												$(this).remove();
-											})
-											.appendTo(navigation.element);
-											state.intervalIds['flashText'] = setInterval(function () {
-												$puNav.toggleClass('flashText');
-												if (flashCounter++ >= 5) {
-													clearInterval(Q.getObject("intervalIds.flashText", state));
-												}
-											}, 500);
-										}
-									}
-
-									var text = state.isDriver ?
-										state.text.trip.pickUpName.interpolate({name: instructions.passengerName}) :
-										state.text.trip.pickedUp;
-
 									if (state.isDriver) {
-										return tool.showPickups();
+										return tool.showPickups(); // the navigator's button too
 									}
+
+									var text = state.text.trip.pickedUp;
 
 									$("button[name=pickedUp]", tool.element)
 										.html(text)
@@ -1112,6 +1096,65 @@
 				}
 			},
 			/**
+			 * The driver's "picked up" button on the navigator, for the waiting rider
+			 * the car has reached. It goes by where the car is, so it is there after
+			 * a reload, or if the notice of arriving never came.
+			 * @method showNavigatorPickup
+			 * @param {Object} [coords] the newest position, which the car on the map
+			 *   is still on its way to
+			 */
+			showNavigatorPickup: function (coords) {
+				var tool = this;
+				var state = tool.state;
+				var navigation = state.navigation;
+				if (!state.isDriver || !navigation || !navigation.element) {
+					return;
+				}
+				var Places = Q.Places;
+				if (coords && coords.latitude) {
+					state.car = {lat: coords.latitude, lng: coords.longitude};
+				}
+				var car = state.car || navigation.state.center;
+				var near = null, least = 100; // meters, as for the notice of arriving
+				Q.each(car && state.waitingFor, function (userId, place) {
+					var meters = Places.distance(
+						car.lat, car.lng, place.latitude, place.longitude
+					);
+					if (meters <= least) {
+						near = userId;
+						least = meters;
+					}
+				});
+				var $old = $("button[name=pickedUp]", navigation.element);
+				if (!near) {
+					// keep it while they are still waiting: the driver may have
+					// rolled on a little before tapping it
+					if (!Q.getObject([$old.attr('data-userId')], state.waitingFor)) {
+						$old.remove();
+					}
+					return;
+				}
+				if ($old.attr('data-userId') === near) {
+					return;
+				}
+				$old.remove();
+				var $button = $('<button class="Q_button" name="pickedUp">')
+					.attr('data-userId', near)
+					.on(Q.Pointer.fastclick, function () {
+						delete state.waitingFor[near];
+						Travel.Trip.state(state.publisherId, state.streamName, near, 'riding');
+						$(this).remove();
+						return false;
+					})
+					.appendTo(navigation.element);
+				Streams.Avatar.get(near, function (err, avatar) {
+					$button.text(state.text.trip.pickUpName.interpolate({
+						name: avatar ? avatar.displayName({short: true}) : ''
+					}));
+				});
+			},
+
+			/**
 			 * Buttons for marking pickups, which stay there however late
 			 * the page is opened: one per waiting rider for the driver,
 			 * "I was picked up" for a rider.
@@ -1130,7 +1173,21 @@
 				Streams.get.force(state.publisherId, state.streamName, function (err, stream, extra) {
 					if (err) return;
 					var $list = tool.$('.Travel_trip_waiting').empty();
-					if (stream.getAttribute('state') !== 'started') {
+					var started = (stream.getAttribute('state') === 'started');
+					var places = {};
+					try {
+						places = JSON.parse(stream.fields.coordinates) || {};
+					} catch (e) {}
+					// who the car has yet to reach, for the navigator's button
+					state.waitingFor = {};
+					Q.each(extra && extra.participants, function (userId) {
+						if (started && userId !== state.publisherId && this.state === 'participating'
+						&& this.getExtra('state') === 'waiting' && places[userId]) {
+							state.waitingFor[userId] = places[userId];
+						}
+					});
+					tool.showNavigatorPickup();
+					if (!started) {
 						return;
 					}
 					Q.each(extra && extra.participants, function (userId) {

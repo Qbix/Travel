@@ -58,25 +58,34 @@
 .Travel_trip_tool .Q_tool.Travel_navigation_tool[data-fullscreen=on] button[name=pickedUp]{
 	display: block;
 	position: absolute;
-	top: 90px;
-	width: 80%;
-	left: 50%;
-	transform: translate(-50%);
+	box-sizing: border-box;
+	top: calc(var(--nav-header) + 12px);
+	left: calc(var(--nav-left) + var(--nav-gap));
+	right: calc(var(--nav-right) + var(--nav-gap));
+	width: auto;
+	min-height: 48px;
+	margin: 0;
+	z-index: 2; /* above the riders on the map */
+}
+/* on a sideways phone, the compass sits beside the button, not below it */
+@media (max-height: 500px) {
+	.Travel_trip_tool .Q_tool.Travel_navigation_tool[data-fullscreen=on] button[name=pickedUp]{
+		right: calc(var(--nav-right) + var(--nav-gap) + 64px);
+	}
+	.Travel_trip_tool .Q_tool.Travel_navigation_tool:has(button[name=pickedUp]) .Travel_navigation_compass{
+		top: calc(var(--nav-header) + var(--nav-gap))!important;
+	}
 }
 .Travel_trip_tool .Q_tool.Travel_navigation_tool[data-fullscreen=on] button.flashText[name=pickedUp]{
 	color: #f5e431;
 }
 .Travel_trip_tool .Q_tool.Travel_navigation_tool .Travel_navigation_fullScreen{
 	z-index: 5;
-	right: 15px;
-	top: 20px;
-	height: 35px;
-	width: 35px;
+	right: calc(var(--nav-right) + var(--nav-gap));
+	top: calc(var(--nav-top) + var(--nav-gap));
+	height: 44px;
+	width: 44px;
 }
-.Travel_trip_tool .Q_tool.Travel_navigation_tool[data-fullscreen=on] .Travel_navigation_re-center {
-	bottom: 100px;
-}
-
 .Travel_trip_tool .Travel_trip_actions {
 	text-align: center;
 }
@@ -295,13 +304,12 @@
 }
 
 .Travel_aspect_trips,
-.Q_button.Travel_aspect_trips,
-.Travel_trips_needoffer .Q_dialog_content {
+.Q_button.Travel_aspect_trips {
 	background-image: url(../img/bg/stripes.png);
 	color: white;
 }
 .Travel_trips_needoffer .Q_dialog_content {
-	padding: 10px 20px;
+	padding: 12px 16px 20px;
 	overflow: hidden;
 }
 .Q_button.Travel_aspect_trips:active,

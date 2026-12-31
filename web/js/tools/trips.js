@@ -9,18 +9,46 @@
 	var _alreadyShownDialog = false;
 
 	// A little road for the top of the ride dialogs: the car drives up,
-	// someone hops in, and they head off to the event
-	var _sceneSvg = '<svg class="Travel_scene" viewBox="0 0 320 64" aria-hidden="true">'
-		+ '<text class="Travel_scene_tree" x="52" y="30">🌳</text>'
-		+ '<text class="Travel_scene_tree" x="222" y="30">🌳</text>'
-		+ '<rect class="Travel_scene_road" x="0" y="46" width="320" height="14" rx="7"/>'
-		+ '<line class="Travel_scene_lane" x1="6" y1="53" x2="314" y2="53"/>'
-		+ '<text class="Travel_scene_flag" x="282" y="46">📍</text>'
-		+ '<text class="Travel_scene_person" x="140" y="46">🙋</text>'
-		+ '<g class="Travel_scene_car">'
-		// the car emoji faces left, so it's mirrored to drive to the right
-		+ '<text transform="translate(36 50) scale(-1 1)">🚗</text>'
-		+ '</g></svg>';
+	// someone hops in, and they head off. By day to the event, and in the
+	// evening back home, see trips.css
+	function _tree(x, size) {
+		return '<g transform="translate(' + x + ' 82) scale(' + size + ')">'
+			+ '<rect class="Travel_scene_trunk" x="-2" y="-12" width="4" height="12" rx="1"/>'
+			+ '<circle class="Travel_scene_leaves" cx="0" cy="-22" r="12"/>'
+			+ '<circle class="Travel_scene_leaves" cx="-8" cy="-15" r="8"/>'
+			+ '<circle class="Travel_scene_leaves" cx="8" cy="-15" r="8"/></g>';
+	}
+	var _sceneSvg = '<svg class="Travel_scene" viewBox="0 0 320 112" aria-hidden="true">'
+		+ '<circle class="Travel_scene_sun" cx="44" cy="28" r="13"/>'
+		+ '<path class="Travel_scene_moon" d="M45 15A13 13 0 1 0 57 34A11 11 0 0 1 45 15Z"/>'
+		+ '<g class="Travel_scene_night">'
+		+ '<path class="Travel_scene_stars" d="M92 20h.1M128 38h.1M170 16h.1M214 34h.1M252 14h.1M296 30h.1M76 46h.1"/>'
+		+ '</g>'
+		+ '<path class="Travel_scene_hill" d="M0 82Q62 48 132 76T250 70Q292 58 320 70V112H0Z"/>'
+		+ _tree(74, 1) + _tree(222, 0.8)
+		+ '<rect class="Travel_scene_road" x="0" y="82" width="320" height="30"/>'
+		+ '<line class="Travel_scene_lane" x1="0" y1="100" x2="320" y2="100"/>'
+		// where they're headed: the event, or home
+		+ '<g class="Travel_scene_event" transform="translate(286 82)">'
+		+ '<path class="Travel_scene_pin" d="M0 0C-2-10-12-17-12-28a12 12 0 0 1 24 0C12-17 2-10 0 0Z"/>'
+		+ '<circle class="Travel_scene_pinDot" cx="0" cy="-28" r="4.5"/></g>'
+		+ '<g class="Travel_scene_home" transform="translate(286 82)">'
+		+ '<path class="Travel_scene_wall" d="M-17 0v-22h34V0Z"/>'
+		+ '<path class="Travel_scene_roof" d="M-22-20L0-40L22-20Z"/>'
+		+ '<path class="Travel_scene_window" d="M-11-16h8v8h-8ZM4-16h8v16H4Z"/></g>'
+		// someone waiting, with a hand up
+		+ '<g class="Travel_scene_person"><g transform="translate(166 82)">'
+		+ '<path class="Travel_scene_body" d="M-7 0v-15a7 7 0 0 1 14 0V0Z"/>'
+		+ '<path class="Travel_scene_arm" d="M5-17L13-31"/>'
+		+ '<circle class="Travel_scene_head" cx="0" cy="-29" r="6.5"/></g></g>'
+		// the car, facing the way it drives
+		+ '<g class="Travel_scene_car"><g transform="translate(0 92)">'
+		+ '<path class="Travel_scene_paint" d="M2-6v-9q0-4 4-5l7-1 8-10q2-2 5-2h15q3 0 5 2l9 10 6 2q4 1 4 6v7q0 3-3 3H5q-3 0-3-3Z"/>'
+		+ '<path class="Travel_scene_glass" d="M17-21l7-9h8v9ZM35-30h7q2 0 3 1l7 8H35Z"/>'
+		+ '<circle class="Travel_scene_lamp" cx="62" cy="-12" r="2.5"/>'
+		+ '<circle class="Travel_scene_tire" cx="16" cy="-3" r="7.5"/><circle class="Travel_scene_hub" cx="16" cy="-3" r="3"/>'
+		+ '<circle class="Travel_scene_tire" cx="50" cy="-3" r="7.5"/><circle class="Travel_scene_hub" cx="50" cy="-3" r="3"/>'
+		+ '</g></g></svg>';
 
 	// Make, model and color of the driver's car, remembered on this device.
 	// Returns a function which gives what is chosen.
@@ -658,7 +686,9 @@
 						? Q.getObject(['trips', 'GettingHome'], tool.state.text) || 'Getting home?'
 						: Q.getObject(['trips', 'GettingThere'], tool.state.text) || 'Getting there?',
 					removeOnClose: true,
-					className: "Travel_trips_needoffer",
+					className: tripType === 'Travel/from'
+						? "Travel_trips_needoffer Travel_trips_homeward"
+						: "Travel_trips_needoffer",
 					onClose: function () {
 						Q.handle(onClose, tool, [chose]);
 					},

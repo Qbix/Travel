@@ -1319,13 +1319,14 @@
 						pickups: pickups,
 						said: state.said
 					});
-					// say so only if the road ahead actually changed, not on first load;
-					// trip.js announces the change after a pickup
+					// say so only if the road ahead actually changed, or they had left
+					// the old one, not on first load; trip.js announces a pickup
 					var count = function (g) {
 						return g.events.filter(function (e) { return e.type === 'pickup'; }).length;
 					};
 					if (previous && count(previous) === count(state.guidance)
-					&& Math.abs(previous.total - previous.along - state.guidance.total) > 150) {
+					&& (state.offRoad
+					|| Math.abs(previous.total - previous.along - state.guidance.total) > 150)) {
 						Q.Travel.say(state.text.navigation.routeRecalculate);
 					}
 					tool.guide(state.center, 0);
@@ -1347,6 +1348,7 @@
 				if (!result) {
 					return null;
 				}
+				state.offRoad = !result.snapped;
 				var text = state.text.navigation;
 				var imperial = /-(US|GB|LR|MM)$/.test(navigator.language || 'en-US');
 				var Guidance = Q.Travel.Guidance;

@@ -309,6 +309,9 @@
 					$panel[t].toggle(t === type);
 				});
 				$map && $map.toggle(_hasRoutes());
+				// the dialog is only extra wide while there is a map to put beside the list
+				$element.closest('.Travel_offers_dialog')
+					.toggleClass('Travel_offers_roomy', !!$map && _hasRoutes());
 				_fit();
 				tool.select && tool.select(null);
 				draw && draw();

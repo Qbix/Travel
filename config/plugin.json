@@ -159,7 +159,7 @@
 			/* "come out" notices: timed from the route, or else from the straight line distance */
 			"route": {
 				"refreshSeconds": 300, /* recalculate times this often while driving, 0 for never */
-				"minSeconds": 60, /* least time between recalculations when the driver is off the route */
+				"minSeconds": 20, /* least time between recalculations when the driver is off the route */
 				"traffic": false, /* use current traffic once driving (billed at a higher rate) */
 				"apis": ["routes", "directions"], /* which Google APIs to try, in order */
 				"retryDisabledSeconds": 3600 /* how long to skip one that isn't enabled */

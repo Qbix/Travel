@@ -16,7 +16,8 @@
 .Travel_offers_ride .Streams_participants_summary { display: none !important; }
 .Travel_offers_note { text-align: center; opacity: .7; padding: 20px 10px; }
 .Travel_offers_dialog.Q_overlay .Q_dialog_slot, .Travel_offers_dialog .Q_dialog_slot { padding: 0; }
-.Q_dialog_container .Travel_offers_dialog.Q_overlay, .Travel_offers_dialog.Q_overlay { width: 96vw; max-width: 1040px; }
+.Q_dialog_container .Travel_offers_dialog.Q_overlay, .Travel_offers_dialog.Q_overlay { width: 94vw; max-width: 440px; }
+.Q_dialog_container .Travel_offers_dialog.Q_overlay.Travel_offers_roomy, .Travel_offers_dialog.Q_overlay.Travel_offers_roomy { width: 96vw; max-width: 1040px; }
 
 
 /* on narrow screens the map stays at the top while the rides scroll under it */
